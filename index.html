@@ -45,6 +45,9 @@
   #teaBar.corner [style*="font-size"]{font-size:12.5px!important}
   #teaBar.corner .serif{font-size:15px!important}
   #teaBar.corner .bar{margin:4px 0}
+  #teaBar.teaside{left:auto!important;right:12px!important;top:auto!important;bottom:74px!important;transform:none!important;width:min(340px,calc(100vw - 24px))!important;max-height:44vh;overflow:auto}
+  #teaBar.teaside.fold2{top:auto!important;bottom:74px!important}
+  @media (min-width:761px){#teaBar.teaside,#teaBar.teaside.fold2{right:128px!important;bottom:16px!important}}
   #pipLbl{position:fixed;display:none;z-index:6;pointer-events:none;border:3px solid rgba(255,253,248,.95);border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,.18)}
   #pipCap{position:absolute;left:-3px;right:-3px;top:calc(100% + 6px);background:rgba(255,253,248,.93);color:#3a3833;font-family:'Gowun Batang',serif;font-size:16px;font-weight:700;text-align:center;padding:6px 8px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.12);display:none}
   #pipCap small{display:block;font-weight:400;font-size:12px;line-height:1.4;margin-top:2px;color:#5a5650}
@@ -227,7 +230,7 @@
    GoatCounter 사이트 코드를 아래 따옴표 안에 넣으면 켜져요. 예: 'goimin-village' */
 const GC_CODE='';
 /* 새 버전 자동 반영: 깃허브 주소에서 예전 버전이 남아 있으면 새로 불러와요 */
-const APP_VER='2026-12-04-1745';
+const APP_VER='2026-12-05-0045';
 (function(){if(!/github\.io$/.test(location.hostname))return;
   const check=()=>fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(tx=>{const m=tx.match(/const APP_VER='([^']+)'/);if(!m||m[1]===APP_VER)return;
     const k='yeoun-reloaded-'+m[1];try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');}catch(e){}
@@ -3317,11 +3320,11 @@ function startTea(){
   $('#treset').onclick=()=>{i=-1;T.step=null;setLevel(T.cup,0);setLevel(T.pit,0);setPLevel(T,0);T.pot.liq.material.color.set('#e9efe6');T.pit.liq.material.color.set('#e9efe6');go.style.display='';go.textContent='물 붓기';$('#treset').style.display='none';$('#tb').style.width='0';setWarm(0);setPose(me.userData.char,'sit');$('#tc').textContent='다시 차를 골라 시작해요.';$('#teaPick').style.display='';overview();};
   $('#tup').onclick=endTea;
   $('#thide').onclick=()=>{bar.classList.toggle('mini');$('#thide').textContent=bar.classList.contains('mini')?'안내 펼치기':'안내 접기';};
-  barFold=true;
+  barFold=true; bar.classList.add('teaside');
   teaSession={end(){ I.camOv=null; I.seated=false; T.step=null; setWarm(0); setPose(me.userData.char,'stand'); sfxSimmer(false); bar.style.display='none'; $('#joy').style.display=''; I.seatY=undefined; I.seatRot=undefined; if(interior) showRoomBar(interior.zone); }};
   applyFold();
 }
-function endTea(){ barFold=false; $('#teaBar').classList.remove('fold2'); if(teaSession){const ss=teaSession;teaSession=null;ss.end();} const h=$('#bfHead'); if(h&&!sessionOn())h.remove(); }
+function endTea(){ barFold=false; $('#teaBar').classList.remove('fold2','teaside'); if(teaSession){const ss=teaSession;teaSession=null;ss.end();} const h=$('#bfHead'); if(h&&!sessionOn())h.remove(); }
 /* ---------------- 방 안 활동 (아래 작은 안내 + 캐릭터 동작) ---------------- */
 let act=null;
 const CORNER_ACTS=new Set(['gather','seagather','forest','seapil','ripen','dogwalk']);
@@ -3337,7 +3340,7 @@ function bfSync(){const bar=$('#teaBar');const h=$('#bfHead');if(!h)return;bar.c
   const ends=[...bar.querySelectorAll('#aEnd,#cEnd,#tup')].filter(vis);
   const src=acts.slice(0,8).concat(ends);
   let txt='';const tc=[...bar.querySelectorAll('#tc')].find(x=>!h.contains(x));
-  if(tc){const b=tc.querySelector('b');const all=(tc.innerText||tc.textContent||'').replace(/\s+/g,' ').trim();const head=b?(b.innerText||b.textContent).trim():'';let rest=head?all.replace(head,'').trim():all;
+  if(tc){const b=tc.querySelector('b');const all=(tc.innerText||tc.textContent||'').replace(/\s+/g,' ').trim();let head=b?(b.innerText||b.textContent).trim():'';if(head&&!all.startsWith(head))head='';let rest=head?all.replace(head,'').trim():all;
     if(rest.length>70)rest=rest.slice(0,68)+'…';txt=(head?`<b>${esc(head)}</b>`:'')+(rest?`<span>${esc(rest)}</span>`:'');}
   const sig=txt+'|'+src.map(x=>x.id+':'+x.textContent+':'+x.disabled).join(',');
   if(h.dataset.sig===sig)return;h.dataset.sig=sig;
