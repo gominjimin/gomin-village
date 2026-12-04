@@ -224,8 +224,16 @@ const GC_CODE='';
    Firebase 프로젝트 설정값(firebaseConfig)을 FB_CONFIG에 붙여 넣고,
    편지함을 읽을 마을지기 구글 이메일을 OWNER_EMAIL에 적으면
    같이 접속한 사람 보기, 편지함, 기록 저장, 다녀간 사람 세기가 켜져요. */
-const FB_CONFIG=null;
-const OWNER_EMAIL='';
+const FB_CONFIG={
+  apiKey:"AIzaSyD686ykw_JsrrHmaY3KXynOzhj-Xkeg1Fc",
+  authDomain:"gomin-village.firebaseapp.com",
+  databaseURL:"https://gomin-village-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId:"gomin-village",
+  storageBucket:"gomin-village.firebasestorage.app",
+  messagingSenderId:"363743004854",
+  appId:"1:363743004854:web:f14c0adb4f21d12e563e17"
+};
+const OWNER_EMAIL='una3me@gmail.com';
 </script>
 <script>
 (function(){
@@ -358,7 +366,7 @@ const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 const lerp=(a,b,t)=>a+(b-a)*t;
 function rnd(seed){let s=seed;return ()=>{s=(s*16807)%2147483647;return (s-1)/2147483646;};}
 const R = rnd(42);
-const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){} if(typeof scheduleBackup==='function')scheduleBackup();}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ---------------- 지형 ---------------- */
@@ -1284,8 +1292,9 @@ function renderJournal(){
   if(journalTab==='gallery'){const gl=store.get('yeoun-gallery',[]);body=gl.length?gl.map(e=>`<div class="entry"><small>${esc(e.d)}</small><b class="serif">${esc(e.title)}</b>${e.img?`<img src="${e.img}" style="width:100%;border-radius:8px;margin:6px 0;display:block">`:''}${e.desc?`<div>${esc(e.desc)}</div>`:''}</div>`).join(''):`<p class="soft">아직 걸어둔 그림이 없어요. 그림 그리기 교실에서 첫 그림을 그려보세요.</p>`;}
   if(journalTab==='all'){const by={};l.forEach(e=>{(by[e.d]=by[e.d]||[]).push(e);});const ds=Object.keys(by);
     body=ds.length?ds.map(d=>`<details class="entry"><summary style="cursor:pointer"><b>${esc(d)}</b> · ${by[d].length}가지</summary>${by[d].map(e=>`<div style="margin-top:6px;font-size:13px">${esc(e.tm)} ${LOG_ICON[e.type]||''} ${esc(e.text)}</div>`).join('')}</details>`).join(''):`<p class="soft">아직 기록이 없어요.</p>`;}
-  $('#jBody').innerHTML=`<div class="row" style="justify-content:space-between"><h1 style="font-size:22px;margin:0">${esc(myNick||'나')}의 하루</h1><button class="gbtn" id="jClose">닫기</button></div>${tabs}<div>${body}</div><p class="note">기록은 이 기기의 브라우저에 저장돼요${cloudOn?' (로그인한 계정에도 함께 저장돼요)':''}. 다른 사람은 볼 수 없어요.</p>`;
+  $('#jBody').innerHTML=`<div class="row" style="justify-content:space-between"><h1 style="font-size:22px;margin:0">${esc(myNick||'나')}의 하루</h1><button class="gbtn" id="jClose">닫기</button></div>${tabs}<div>${body}</div>${NET.fb?(NET.linked?`<p class="note" style="background:#f3ede2;padding:8px 10px;border-radius:10px">🔒 구글 계정(${esc((NET.email||'').replace(/(.{2}).*(@.*)/,'$1…$2'))})에 기록이 함께 저장되고 있어요. 다른 기기에서도 같은 구글로 들어오면 이어져요.</p>`:`<div class="entry" style="background:#f3ede2"><b>🔒 구글로 내 기록 지키기</b><br><span class="note">지금 기록은 이 폰(브라우저)에만 있어요. 폰을 바꾸거나 기록을 지우면 사라질 수 있어요. 구글 계정에 연결해 두면 어느 기기에서든 이어서 볼 수 있어요. 마을에는 내 별명만 보이고, 구글 이름과 이메일은 다른 사람에게 보이지 않아요.</span><div class="row" style="margin-top:8px"><button class="pbtn" id="jKeep">구글로 연결하기</button></div></div>`):''}<p class="note">기록은 이 기기의 브라우저에 저장돼요${cloudOn?' (로그인한 계정에도 함께 저장돼요)':''}. 다른 사람은 볼 수 없어요.</p>`;
   $('#jBody').querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{journalTab=b.dataset.j;renderJournal();});
+  if($('#jKeep'))$('#jKeep').onclick=()=>keepWithGoogle();
   $('#jClose').onclick=()=>$('#journal').style.display='none';
 }
 let cloudOn=false;
@@ -1374,18 +1383,38 @@ async function initFirebase(){
   const auth=firebase.auth();
   await new Promise(res=>{let done=false;const fin=()=>{if(!done){done=true;res();}};const un=auth.onAuthStateChanged(u=>{if(u){un();fin();}else auth.signInAnonymously().catch(fin);});setTimeout(fin,10000);});
   const u=auth.currentUser; if(!u) return;
-  NET.fb=true; NET.uid=u.uid; NET.email=u.email||'';
-  NET.isOwner=!!(OWNER_EMAIL&&u.email&&u.email.toLowerCase()===OWNER_EMAIL.toLowerCase());
+  NET.fb=true; setAuthInfo(u);
   try{NET.db=firebase.firestore();cloudOn=true;}catch(e){}
-  if(NET.isOwner) $('#bInbox').textContent='받은 편지함';
-  recordVisit();
+  recordVisit(); if(NET.linked) scheduleBackup();
   try{const rdb=firebase.database();const myRef=rdb.ref('presence/'+u.uid);myRef.onDisconnect().remove();
     NET.room={presence(st){return myRef.set(Object.assign(JSON.parse(JSON.stringify(st)),{ts:firebase.database.ServerValue.TIMESTAMP}));}};
     rdb.ref('presence').on('value',snap=>{const v=snap.val()||{};const now=Date.now();
       const peers=Object.entries(v).filter(([k,p])=>k!==u.uid&&p&&(!p.ts||Math.abs(now-p.ts)<180000)).map(([k,p])=>({peer:k,presence:p,kind:'viewer',sameTab:false,guest:false}));peerChange({peers});},()=>{NET.room=null;updatePeopleCount();});
     pushPresence(true); updatePeopleCount(); setInterval(()=>pushPresence(true),45000);}catch(e){}
 }
-async function ownerSignIn(){try{const pr=new firebase.auth.GoogleAuthProvider();await firebase.auth().signInWithPopup(pr);location.reload();}catch(e){const m=$('#ibMsg');if(m)m.textContent='로그인하지 못했어요.';}}
+/* 기록 백업·복원: 구글로 연결한 사람은 다른 기기에서도 기록이 이어져요 */
+let backupT=null;
+function stateDoc(){return NET.fb&&NET.uid&&NET.db?NET.db.collection('data/users/'+NET.uid).doc('state'):null;}
+function collectState(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('yeoun-'))o[k]=localStorage.getItem(k);}return o;}
+function scheduleBackup(){try{if(!NET.fb||!NET.linked)return;}catch(e){return;}clearTimeout(backupT);backupT=setTimeout(backupState,4000);}
+async function backupState(){const d=stateDoc();if(!d)return;try{const st=collectState();const js=JSON.stringify(st);if(js.length>900000)return;await d.set({json:js,ts:Date.now()});}catch(e){}}
+async function restoreState(){const d=stateDoc();if(!d)return false;try{const s=await d.get();if(!s.exists)return false;const st=JSON.parse((s.data()||{}).json||'{}');Object.keys(st).forEach(k=>{if(k.startsWith('yeoun-'))localStorage.setItem(k,st[k]);});return true;}catch(e){return false;}}
+function setAuthInfo(u){NET.uid=u.uid;NET.email=u.email||'';NET.linked=!u.isAnonymous;NET.isOwner=!!(OWNER_EMAIL&&u.email&&u.email.toLowerCase()===OWNER_EMAIL.toLowerCase());if($('#bInbox'))$('#bInbox').textContent=NET.isOwner?'받은 편지함':'편지 쓰기';}
+async function keepWithGoogle(){
+  if(!NET.fb)return;const auth=firebase.auth();const pr=new firebase.auth.GoogleAuthProvider();pr.setCustomParameters({prompt:'select_account'});
+  try{
+    if(auth.currentUser&&auth.currentUser.isAnonymous){const r=await auth.currentUser.linkWithPopup(pr);setAuthInfo(r.user);await backupState();toast('구글 계정과 연결했어요. 이제 다른 기기에서도 같은 구글로 들어오면 기록이 이어져요.');}
+    else{const r=await auth.signInWithPopup(pr);setAuthInfo(r.user);if(await restoreState())location.reload();}
+  }catch(e){
+    if(e&&(e.code==='auth/credential-already-in-use'||e.code==='auth/email-already-in-use')&&e.credential){
+      try{const r=await auth.signInWithCredential(e.credential);setAuthInfo(r.user);await restoreState();toast('예전 기록을 불러왔어요.');setTimeout(()=>location.reload(),900);return;}catch(e2){}
+    }
+    if(e&&e.code==='auth/popup-closed-by-user')return;
+    toast('구글 연결을 하지 못했어요. 잠시 뒤 다시 해 보세요.');
+  }
+  if(typeof renderJournal==='function'&&$('#journal')&&$('#journal').style.display==='flex')renderJournal();
+}
+async function ownerSignIn(){await keepWithGoogle();if(NET.isOwner)renderInbox();}
 async function initNet(){
   if(typeof claude==='undefined'||!claude||!claude.use){ initFirebase(); return; }
   try{ NET.user=await claude.use('user'); }catch(e){}
