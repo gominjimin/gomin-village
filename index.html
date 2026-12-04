@@ -57,7 +57,11 @@
   #teaBar.fold2{left:auto!important;right:12px!important;top:86px!important;bottom:auto!important;transform:none!important;width:auto!important;max-width:min(330px,calc(100vw - 24px))!important;padding:5px 6px!important;max-height:none!important;overflow:visible!important;background:rgba(255,253,248,.85)!important}
   #teaBar.fold2>*:not(#bfHead){display:none!important}
   #teaBar.fold2 #bfHead{margin:0;flex-wrap:wrap}
-  #teaBar.fold2 #bfPrim{display:inline-flex}
+  #teaBar.fold2 #bfPrim{display:inline-flex;justify-content:flex-end}
+  #bfCap{display:none}
+  #teaBar.fold2 #bfCap:not(:empty){display:block;flex-basis:100%;font-size:12.5px;line-height:1.5;color:#3a3833;padding:2px 4px 4px;text-align:left}
+  #bfCap b{display:block;font-size:13.5px}
+  #bfCap span{color:#5a5650}
   @media (max-width:760px){#teaBar.fold2{top:92px!important;right:8px!important}}
   #teaBar.corner.slim{width:min(232px,calc(100vw - 24px));top:78px;padding:6px 8px 5px;background:rgba(255,253,248,.72)}
   #teaBar.corner.slim #tc{font-size:11.5px;margin:2px 0 4px;line-height:1.45}
@@ -3317,11 +3321,24 @@ const CORNER_ACTS=new Set(['gather','seagather','forest','seapil','ripen','dogwa
 let barFold=false;
 function sessionOn(){return !!(act||(typeof teaSession!=='undefined'&&teaSession)||(typeof classSession!=='undefined'&&classSession));}
 function bfSync(){const bar=$('#teaBar');const h=$('#bfHead');if(!h)return;bar.classList.toggle('fold2',barFold);const b=$('#bfBtn');if(b)b.textContent=barFold?'▾ 안내 펴기':'▴ 안내 접기';
-  const pr=$('#bfPrim');if(!pr)return;pr.innerHTML='';if(!barFold)return;
-  const src=[...bar.querySelectorAll('.pbtn,#aEnd,#cEnd,#tup')].filter(x=>!h.contains(x)&&x.style.display!=='none'&&x.offsetParent!==undefined);
-  src.forEach(x=>{if(getComputedStyle(x).display==='none'&&x.style.display==='none')return;const c=document.createElement('button');c.className=x.classList.contains('pbtn')?'pbtn':'gbtn';c.textContent=x.textContent;c.disabled=x.disabled;c.onclick=(e)=>{e.stopPropagation();x.click();setTimeout(bfSync,60);};pr.appendChild(c);});}
+  const pr=$('#bfPrim'),cap=$('#bfCap');if(!pr)return;if(!barFold){pr.innerHTML='';if(cap)cap.innerHTML='';h.dataset.sig='';return;}
+  /* 접힌 상태: 지금 안내 한 줄 + 바로 누를 수 있는 버튼들 */
+  const vis=x=>!h.contains(x)&&x.style.display!=='none'&&!x.closest('[style*="display:none"]');
+  const tools=new Set(['aEnd','cEnd','tup','thide','bfBtn']);
+  let acts=[...bar.querySelectorAll('button.pbtn,button.gbtn')].filter(x=>vis(x)&&!tools.has(x.id));
+  if(!acts.length) acts=[...bar.querySelectorAll('button.chip')].filter(vis).slice(0,10);
+  const ends=[...bar.querySelectorAll('#aEnd,#cEnd,#tup')].filter(vis);
+  const src=acts.slice(0,8).concat(ends);
+  let txt='';const tc=[...bar.querySelectorAll('#tc')].find(x=>!h.contains(x));
+  if(tc){const b=tc.querySelector('b');const all=(tc.innerText||tc.textContent||'').replace(/\s+/g,' ').trim();const head=b?(b.innerText||b.textContent).trim():'';let rest=head?all.replace(head,'').trim():all;
+    if(rest.length>70)rest=rest.slice(0,68)+'…';txt=(head?`<b>${esc(head)}</b>`:'')+(rest?`<span>${esc(rest)}</span>`:'');}
+  const sig=txt+'|'+src.map(x=>x.id+':'+x.textContent+':'+x.disabled).join(',');
+  if(h.dataset.sig===sig)return;h.dataset.sig=sig;
+  if(cap)cap.innerHTML=txt;
+  pr.innerHTML='';
+  src.forEach(x=>{const c=document.createElement('button');c.className=x.classList.contains('pbtn')?'pbtn':'gbtn';c.textContent=x.textContent;c.disabled=x.disabled;c.onclick=(e)=>{e.stopPropagation();x.click();setTimeout(()=>{h.dataset.sig='';bfSync();},60);};pr.appendChild(c);});}
 function applyFold(){const bar=$('#teaBar');if(!sessionOn()||bar.style.display==='none'){bar.classList.remove('fold2');const h=$('#bfHead');if(h)h.remove();return;}
-  if(!$('#bfHead')){const h=document.createElement('div');h.id='bfHead';h.innerHTML='<span id="bfPrim"></span><button class="gbtn" id="bfBtn"></button>';bar.insertBefore(h,bar.firstChild);
+  if(!$('#bfHead')){const h=document.createElement('div');h.id='bfHead';h.innerHTML='<div id="bfCap"></div><span id="bfPrim"></span><button class="gbtn" id="bfBtn"></button>';bar.insertBefore(h,bar.firstChild);
     $('#bfBtn').onclick=(e)=>{e.stopPropagation();barFold=!barFold;bfSync();};}
   bfSync();}
 setInterval(()=>{if(barFold&&$('#bfHead'))bfSync();},700);
