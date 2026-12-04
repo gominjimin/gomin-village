@@ -1286,10 +1286,10 @@ function maybeKeepHint(){
   setTimeout(()=>{ if(NET.linked) return; if(document.getElementById('keepHint')) return;
     const d=document.createElement('div'); d.id='keepHint';
     d.style.cssText='position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:40;width:min(360px,calc(100vw - 28px));background:rgba(255,253,248,.97);color:#3a3833;border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:14px 16px;font-size:13.5px;line-height:1.6';
-    d.innerHTML='<b style="font-size:14.5px">🌿 고민 빌리지에서의 첫 기록이 생겼어요</b><div style="margin-top:4px;color:#5a5650">이 기록은 지금 이 폰(브라우저)에만 담겨 있어요. 구글로 연결해 두면 폰을 바꾸거나 컴퓨터로 들어와도 고민 빌리지에서의 매일이 그대로 이어져요. 내 별명만 보이고, 구글 이름과 이메일은 아무에게도 보이지 않아요.</div><div class="row" style="margin-top:10px;gap:6px;justify-content:flex-end"><button class="gbtn" id="khLater">괜찮아요</button><button class="pbtn" id="khGo">구글로 연결하기</button></div>';
+    d.innerHTML='<b style="font-size:14.5px">🌿 고민 빌리지에서의 첫 기록이 생겼어요</b><div style="margin-top:4px;color:#5a5650">이 기록은 지금 이 폰(브라우저)에만 담겨 있어요. 구글로 연결해 두면 폰을 바꾸거나 컴퓨터로 들어와도 고민 빌리지에서의 매일이 그대로 이어져요. 마을 사람들에게는 내 별명만 보이고, 이메일은 계정 관리를 위해 마을지기만 볼 수 있어요.</div><label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:12.5px;line-height:1.5;color:#5a5650;cursor:pointer"><input type="checkbox" id="khSub" style="margin-top:3px;width:16px;height:16px;flex:none"><span><b style="color:#3a3833">고민지민 소식 받아보기 (선택)</b><br>수업·프로그램·마을 소식을 연결한 이메일로 받아볼게요. 언제든 나의 하루에서 끌 수 있어요.</span></label><div class="row" style="margin-top:10px;gap:6px;justify-content:flex-end"><button class="gbtn" id="khLater">괜찮아요</button><button class="pbtn" id="khGo">구글로 연결하기</button></div>';
     document.body.appendChild(d);
     const close=()=>{d.remove();};
-    $('#khLater').onclick=close; $('#khGo').onclick=()=>{close();keepWithGoogle();};
+    $('#khLater').onclick=close; $('#khGo').onclick=()=>{const sb=!!($('#khSub')&&$('#khSub').checked);close();keepWithGoogle(sb);};
   },2500);
 }
 const LOG_ICON={'차명상':'🍵','움직임':'🧘','호흡':'🌬','일기':'📔','말하기':'💬','모닥불':'🔥','요리':'🍲','그림':'🎨','만들기':'🏺','음악':'🎧','사우나':'♨','낚시':'🎣','채집':'🌿','러닝':'👟','걷기':'👣','물놀이':'🌊','스노클':'🐠','온천':'♨','대화':'🗨','편지':'✉'};
@@ -1305,9 +1305,10 @@ function renderJournal(){
   if(journalTab==='gallery'){const gl=store.get('yeoun-gallery',[]);body=gl.length?gl.map(e=>`<div class="entry"><small>${esc(e.d)}</small><b class="serif">${esc(e.title)}</b>${e.img?`<img src="${e.img}" style="width:100%;border-radius:8px;margin:6px 0;display:block">`:''}${e.desc?`<div>${esc(e.desc)}</div>`:''}</div>`).join(''):`<p class="soft">아직 걸어둔 그림이 없어요. 그림 그리기 교실에서 첫 그림을 그려보세요.</p>`;}
   if(journalTab==='all'){const by={};l.forEach(e=>{(by[e.d]=by[e.d]||[]).push(e);});const ds=Object.keys(by);
     body=ds.length?ds.map(d=>`<details class="entry"><summary style="cursor:pointer"><b>${esc(d)}</b> · ${by[d].length}가지</summary>${by[d].map(e=>`<div style="margin-top:6px;font-size:13px">${esc(e.tm)} ${LOG_ICON[e.type]||''} ${esc(e.text)}</div>`).join('')}</details>`).join(''):`<p class="soft">아직 기록이 없어요.</p>`;}
-  $('#jBody').innerHTML=`<div class="row" style="justify-content:space-between"><h1 style="font-size:22px;margin:0">${esc(myNick||'나')}의 하루</h1><button class="gbtn" id="jClose">닫기</button></div>${tabs}<div>${body}</div>${NET.fb?(NET.linked?`<p class="note" style="background:#f3ede2;padding:8px 10px;border-radius:10px">🔒 구글 계정(${esc((NET.email||'').replace(/(.{2}).*(@.*)/,'$1…$2'))})에 기록이 함께 저장되고 있어요. 다른 기기에서도 같은 구글로 들어오면 이어져요.</p>`:`<div class="entry" style="background:#f3ede2"><b>🌿 고민 빌리지에서의 매일을 저장하고 다시 보고 싶다면?</b><div class="note" style="margin-top:6px;line-height:1.7">지금 쌓이는 하루 기록, 일기, 그림, 내 캐릭터는 <b>이 폰(브라우저) 안에만</b> 담겨 있어요. 그래서 폰을 바꾸거나, 다른 브라우저로 들어오거나, 인터넷 기록을 지우면 처음부터 다시 시작하게 돼요.<br><br>구글 계정에 연결해 두면 내 기록이 안전하게 보관돼서, <b>폰을 바꿔도, 컴퓨터에서 들어와도</b> 같은 구글로 들어오면 그동안의 매일이 그대로 이어져요.<br><br>마을 사람들에게는 내가 정한 별명만 보여요. 구글 이름과 이메일은 아무에게도 보이지 않고, 내 기록도 나만 볼 수 있어요. 연결하지 않아도 마을은 똑같이 이용할 수 있어요.</div><div class="row" style="margin-top:10px"><button class="pbtn" id="jKeep">구글로 연결하고 매일 이어가기</button></div></div>`):''}<p class="note">기록은 이 기기의 브라우저에 저장돼요${cloudOn?' (로그인한 계정에도 함께 저장돼요)':''}. 다른 사람은 볼 수 없어요.</p>`;
+  $('#jBody').innerHTML=`<div class="row" style="justify-content:space-between"><h1 style="font-size:22px;margin:0">${esc(myNick||'나')}의 하루</h1><button class="gbtn" id="jClose">닫기</button></div>${tabs}<div>${body}</div>${NET.fb?(NET.linked?`<p class="note" style="background:#f3ede2;padding:8px 10px;border-radius:10px">🔒 구글 계정(${esc((NET.email||'').replace(/(.{2}).*(@.*)/,'$1…$2'))})에 기록이 함께 저장되고 있어요. 다른 기기에서도 같은 구글로 들어오면 이어져요.<label style="display:flex;gap:8px;align-items:center;margin-top:6px;cursor:pointer"><input type="checkbox" id="jSubOn" ${store.get('yeoun-sub',false)?'checked':''} style="width:16px;height:16px">고민지민 소식을 이메일로 받아보기</label></p>`:`<div class="entry" style="background:#f3ede2"><b>🌿 고민 빌리지에서의 매일을 저장하고 다시 보고 싶다면?</b><div class="note" style="margin-top:6px;line-height:1.7">지금 쌓이는 하루 기록, 일기, 그림, 내 캐릭터는 <b>이 폰(브라우저) 안에만</b> 담겨 있어요. 그래서 폰을 바꾸거나, 다른 브라우저로 들어오거나, 인터넷 기록을 지우면 처음부터 다시 시작하게 돼요.<br><br>구글 계정에 연결해 두면 내 기록이 안전하게 보관돼서, <b>폰을 바꿔도, 컴퓨터에서 들어와도</b> 같은 구글로 들어오면 그동안의 매일이 그대로 이어져요.<br><br>마을 사람들에게는 내가 정한 별명만 보여요. 이메일은 계정 관리를 위해 마을지기만 볼 수 있고, 내 기록은 나만 볼 수 있어요. 연결하지 않아도 마을은 똑같이 이용할 수 있어요.</div><label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:12.5px;line-height:1.5;color:#5a5650;cursor:pointer"><input type="checkbox" id="jSub" style="margin-top:3px;width:16px;height:16px;flex:none"><span><b style="color:#3a3833">고민지민 소식 받아보기 (선택)</b><br>수업·프로그램·마을 소식을 연결한 이메일로 받아볼게요. 언제든 나의 하루에서 끌 수 있어요.</span></label><div class="row" style="margin-top:10px"><button class="pbtn" id="jKeep">구글로 연결하고 매일 이어가기</button></div></div>`):''}<p class="note">기록은 이 기기의 브라우저에 저장돼요${cloudOn?' (로그인한 계정에도 함께 저장돼요)':''}. 다른 사람은 볼 수 없어요.</p>`;
   $('#jBody').querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{journalTab=b.dataset.j;renderJournal();});
-  if($('#jKeep'))$('#jKeep').onclick=()=>keepWithGoogle();
+  if($('#jKeep'))$('#jKeep').onclick=()=>keepWithGoogle(!!($('#jSub')&&$('#jSub').checked));
+  if($('#jSubOn'))$('#jSubOn').onchange=e=>{saveSub(e.target.checked);toast(e.target.checked?'고민지민 소식을 이메일로 보내 드릴게요.':'소식 받기를 껐어요.');};
   $('#jClose').onclick=()=>$('#journal').style.display='none';
 }
 let cloudOn=false;
@@ -1413,14 +1414,15 @@ function scheduleBackup(){try{if(!NET.fb||!NET.linked)return;}catch(e){return;}c
 async function backupState(){const d=stateDoc();if(!d)return;try{const st=collectState();const js=JSON.stringify(st);if(js.length>900000)return;await d.set({json:js,ts:Date.now()});}catch(e){}}
 async function restoreState(){const d=stateDoc();if(!d)return false;try{const s=await d.get();if(!s.exists)return false;const st=JSON.parse((s.data()||{}).json||'{}');Object.keys(st).forEach(k=>{if(k.startsWith('yeoun-'))localStorage.setItem(k,st[k]);});return true;}catch(e){return false;}}
 function setAuthInfo(u){NET.uid=u.uid;NET.email=u.email||'';NET.linked=!u.isAnonymous;NET.isOwner=!!(OWNER_EMAIL&&u.email&&u.email.toLowerCase()===OWNER_EMAIL.toLowerCase());if($('#bInbox'))$('#bInbox').textContent=NET.isOwner?'받은 편지함':'편지 쓰기';}
-async function keepWithGoogle(){
+async function saveSub(on){store.set('yeoun-sub',!!on);if(!NET.fb||!NET.db||!NET.uid)return;try{await NET.db.doc('inbox/'+NET.uid).set({nick:myNick||'',sub:{on:!!on,email:NET.email||'',ts:Date.now()}},{merge:true});}catch(e){}}
+async function keepWithGoogle(sub){
   if(!NET.fb)return;const auth=firebase.auth();const pr=new firebase.auth.GoogleAuthProvider();pr.setCustomParameters({prompt:'select_account'});
   try{
-    if(auth.currentUser&&auth.currentUser.isAnonymous){const r=await auth.currentUser.linkWithPopup(pr);setAuthInfo(r.user);await backupState();toast('연결했어요. 이제 어느 기기에서든 같은 구글로 들어오면 고민 빌리지에서의 매일이 이어져요.');}
-    else{const r=await auth.signInWithPopup(pr);setAuthInfo(r.user);if(await restoreState())location.reload();}
+    if(auth.currentUser&&auth.currentUser.isAnonymous){const r=await auth.currentUser.linkWithPopup(pr);setAuthInfo(r.user);if(sub)await saveSub(true);await backupState();toast('연결했어요. 이제 어느 기기에서든 같은 구글로 들어오면 고민 빌리지에서의 매일이 이어져요.');}
+    else{const r=await auth.signInWithPopup(pr);setAuthInfo(r.user);if(sub)await saveSub(true);if(await restoreState())location.reload();}
   }catch(e){
     if(e&&(e.code==='auth/credential-already-in-use'||e.code==='auth/email-already-in-use')&&e.credential){
-      try{const r=await auth.signInWithCredential(e.credential);setAuthInfo(r.user);await restoreState();toast('예전 기록을 불러왔어요.');setTimeout(()=>location.reload(),900);return;}catch(e2){}
+      try{const r=await auth.signInWithCredential(e.credential);setAuthInfo(r.user);await restoreState();if(sub)await saveSub(true);toast('예전 기록을 불러왔어요.');setTimeout(()=>location.reload(),900);return;}catch(e2){}
     }
     if(e&&e.code==='auth/popup-closed-by-user')return;
     toast('구글 연결을 하지 못했어요. 잠시 뒤 다시 해 보세요.');
@@ -1464,7 +1466,12 @@ async function renderInbox(){
     box.innerHTML=`<div class="row" style="justify-content:space-between"><h1 style="font-size:22px;margin:0">받은 편지함</h1><button class="gbtn" id="ibClose">닫기</button></div><p class="note">마을 사람들이 보낸 요청과 편지예요.</p><div id="ibList"><p class="soft">불러오는 중…</p></div>`;
     $('#ibClose').onclick=()=>$('#inbox').style.display='none';
     try{ const snap=await NET.db.collection('inbox').get(); const all=[]; snap.docs.forEach(d=>{const v=d.data()||{};(v.items||[]).forEach(it=>all.push(Object.assign({who:v.nick||'이웃'},it)));}); all.sort((a,b)=>(b.ts||0)-(a.ts||0));
-      $('#ibList').innerHTML=all.length?all.map(m=>`<div class="entry"><small>${esc(m.who)} · ${esc(m.d||'')} · ${esc(m.kind||'편지')}</small>${esc(m.text)}</div>`).join(''):`<p class="soft">아직 받은 편지가 없어요.</p>`;
+      const subs=[];snap.docs.forEach(d=>{const v=d.data()||{};if(v.sub&&v.sub.on&&v.sub.email)subs.push({nick:v.nick||'',email:v.sub.email,ts:v.sub.ts||0});});subs.sort((a,b)=>(b.ts||0)-(a.ts||0));
+      const subHtml=NET.fb?`<div class="entry" style="background:#f3ede2"><b>📮 소식 받는 사람 ${subs.length}명</b><br><span class="note">'고민지민 소식 받아보기'에 동의한 사람들이에요. 구글 시트에 붙여 넣어 정리할 수 있어요.</span>${subs.length?`<div class="row" style="margin-top:8px;gap:6px"><button class="gbtn" id="ibCsv">구글 시트용 파일 내려받기</button><button class="gbtn" id="ibCopy">목록 복사하기</button></div><div style="margin-top:8px;max-height:160px;overflow:auto;font-size:12.5px">${subs.map(x=>`<div>${esc(x.nick||'이웃')} · ${esc(x.email)} · ${x.ts?new Date(x.ts).toLocaleDateString('ko-KR'):''}</div>`).join('')}</div>`:''}</div>`:'';
+      $('#ibList').innerHTML=subHtml+(all.length?all.map(m=>`<div class="entry"><small>${esc(m.who)} · ${esc(m.d||'')} · ${esc(m.kind||'편지')}</small>${esc(m.text)}</div>`).join(''):`<p class="soft">아직 받은 편지가 없어요.</p>`);
+      const rows=[['별명','이메일','동의한 날']].concat(subs.map(x=>[x.nick||'이웃',x.email,x.ts?new Date(x.ts).toLocaleDateString('ko-KR'):'']));
+      if($('#ibCsv'))$('#ibCsv').onclick=()=>{const csv='\ufeff'+rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='고민빌리지_소식받는사람_'+dayKey()+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);};
+      if($('#ibCopy'))$('#ibCopy').onclick=async()=>{try{await navigator.clipboard.writeText(rows.map(r=>r.join('\t')).join('\n'));toast('복사했어요. 구글 시트 칸을 누르고 붙여 넣으면 돼요.');}catch(e){toast('복사하지 못했어요. 파일 내려받기를 써 주세요.');}};
     }catch(e){ $('#ibList').innerHTML=`<p class="soft">편지를 불러오지 못했어요.</p>`; }
     return;
   }
@@ -1481,7 +1488,7 @@ async function renderInbox(){
   let kind='요청'; box.querySelectorAll('#ibKind [data-k]').forEach(b=>b.onclick=()=>{kind=b.dataset.k;box.querySelectorAll('#ibKind [data-k]').forEach(x=>x.classList.toggle('on',x===b));});
   $('#ibSend').onclick=async()=>{const v=$('#ibText').value.trim(); if(!v) return; const m={d:dayKey(),kind,text:v,ts:Date.now()}; const btn=$('#ibSend'); btn.disabled=true;
     let ok=false;
-    if(NET.db&&NET.uid){ try{ const ref=NET.db.doc('inbox/'+NET.uid); const s=await ref.get(); const items=(s.exists&&s.data().items)||[]; items.unshift(m); await ref.set({nick:myNick||'',items:items.slice(0,50)}); ok=true; }catch(e){ ok=false; } }
+    if(NET.db&&NET.uid){ try{ const ref=NET.db.doc('inbox/'+NET.uid); const s=await ref.get(); const items=(s.exists&&s.data().items)||[]; items.unshift(m); await (NET.fb?ref.set({nick:myNick||'',items:items.slice(0,50)},{merge:true}):ref.set({nick:myNick||'',items:items.slice(0,50)})); ok=true; }catch(e){ ok=false; } }
     btn.disabled=false;
     if(ok){ const l=store.get('yeoun-sent',[]); l.unshift(m); store.set('yeoun-sent',l.slice(0,30)); logDay('편지',`마을지기에게 ${kind}을(를) 보냈어요`); renderInbox(); setTimeout(()=>{const e=$('#ibMsg');if(e)e.textContent='';},100); $('#ibMsg')&&($('#ibMsg').textContent='보냈어요. 고마워요.'); }
     else { $('#ibMsg').textContent='지금 이 화면에서는 편지를 보낼 수 없어요. 마을지기가 초대한 사람만 보낼 수 있어요.'; }
