@@ -226,6 +226,13 @@
 /* ===== 방문자 세기 (GitHub 등 내 주소로 열었을 때) =====
    GoatCounter 사이트 코드를 아래 따옴표 안에 넣으면 켜져요. 예: 'goimin-village' */
 const GC_CODE='';
+/* 새 버전 자동 반영: 깃허브 주소에서 예전 버전이 남아 있으면 새로 불러와요 */
+const APP_VER='2026-12-04-1735';
+(function(){if(!/github\.io$/.test(location.hostname))return;
+  const check=()=>fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(tx=>{const m=tx.match(/const APP_VER='([^']+)'/);if(!m||m[1]===APP_VER)return;
+    const k='yeoun-reloaded-'+m[1];try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');}catch(e){}
+    location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash);}).catch(()=>{});
+  setTimeout(check,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});})();
 /* ===== 내 주소(깃허브 등)에서 함께하기 기능 켜기 =====
    Firebase 프로젝트 설정값(firebaseConfig)을 FB_CONFIG에 붙여 넣고,
    편지함을 읽을 마을지기 구글 이메일을 OWNER_EMAIL에 적으면
