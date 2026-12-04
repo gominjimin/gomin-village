@@ -234,7 +234,7 @@
    GoatCounter 사이트 코드를 아래 따옴표 안에 넣으면 켜져요. 예: 'goimin-village' */
 const GC_CODE='';
 /* 새 버전 자동 반영: 깃허브 주소에서 예전 버전이 남아 있으면 새로 불러와요 */
-const APP_VER='2026-12-05-0310';
+const APP_VER='2026-12-05-0320';
 (function(){if(!/github\.io$/.test(location.hostname))return;
   const check=()=>fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(tx=>{const m=tx.match(/const APP_VER='([^']+)'/);if(!m||m[1]===APP_VER)return;
     const k='yeoun-reloaded-'+m[1];try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');}catch(e){}
@@ -2355,7 +2355,7 @@ function startDry(){
   const BR=[['들이쉬어요',4],['멈춰요',4],['내쉬어요',4]];
   startAct({id:'dry',outdoor:true,
     start(){outdoorSeat=null;player.x=31;player.z=20.4;me.rotation.y=0;this.view();this.render();},
-    view(sea){if(sea)outCam([30.6,2.0,20.2],[62,0.6,15]);else outCam([27,2.6,17.5],[31,1.4,22]);},
+    view(sea){if(sea){player.x=29.0;player.z=21.4;me.rotation.y=Math.PI/2;const mob=innerWidth<760;outCam(mob?[26.8,2.2,15.2]:[25.6,2.6,16.4],mob?[32.2,1.5,22.6]:[37.5,1.3,23.8]);}else outCam([27,2.6,17.5],[31,1.4,22]);},
     render(msg){const b=getBasket(),plan=getPlan();let body='',btns='';
       if(DS.phase==='breath'){body=`<div id="tc" style="font-size:15px">${msg||'바다를 바라보며 4-4-4 호흡을 해요.'}</div><div class="bar"><i id="dpb" style="width:0%"></i></div><div class="note" id="dleft" style="text-align:center"></div><div class="note" style="text-align:center;color:var(--clay)">자리를 비우면 말리던 꽁치가 사라져요. 30초만 이 자리에서 함께 기다려요.</div>`;}
       else if(DS.phase==='ready'){body=`<div id="tc">${msg||'꽁치가 꾸덕하게 말랐어요. 색이 짙어지고 살이 단단해졌어요.'}</div>`;btns='<button class="pbtn" id="dTake">과메기 거두기</button>';}
