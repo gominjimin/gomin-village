@@ -1367,6 +1367,17 @@ function netUpdate(dt){
   if(!NET.room){ if(me.userData.bubble&&t-me.userData.bubbleT>9) setBubble(me,null); return; }
   pushPresence(false);
   const loc=myLoc(), sc=interior?interior.scene:scene;
+  /* 같은 자리에 겹치지 않게: 멈춰 있는 사람은 옆자리로 비켜 앉아 보이게 해요 */
+  const taken=[[me.position.x,me.position.z]];
+  const peersSorted=Array.from(NET.peers.entries()).sort((a,b)=>a[0]<b[0]?-1:1).map(x=>x[1]);
+  for(const e of peersSorted){
+    const pr=e.pr||{}; if(!(pr.loc===loc&&pr.lk)) continue;
+    let tx=+pr.x||0, tz=+pr.z||0;
+    if(!pr.mv){ const near=(x,z)=>taken.some(([a,b])=>Math.hypot(a-x,b-z)<0.8);
+      if(near(tx,tz)){ const r=+pr.r||0, rx=Math.cos(r), rz=-Math.sin(r);
+        for(let k=1;k<=6;k++){ const d=Math.ceil(k/2)*0.95*(k%2?1:-1); const cx=tx+rx*d, cz=tz+rz*d; if(!near(cx,cz)){tx=cx;tz=cz;break;} } } }
+    e.tx=tx; e.tz=tz; taken.push([tx,tz]);
+  }
   for(const e of NET.peers.values()){
     const pr=e.pr||{}; const here=pr.loc===loc&&pr.lk;
     if(!here){ if(e.holder.parent) e.holder.parent.remove(e.holder); continue; }
@@ -1376,7 +1387,7 @@ function netUpdate(dt){
       if(e.nameSp) e.holder.remove(e.nameSp); const nm=(pr.n||'이웃').slice(0,12); e.nameSp=makeLabel(nm,0,2.1,0,true); scene.remove(e.nameSp); labels.splice(labels.indexOf(e.nameSp),1); e.nameSp.scale.multiplyScalar(0.85); e.holder.add(e.nameSp); e.name=nm; }
     const nm=(pr.n||'이웃').slice(0,12); if(nm!==e.name&&e.nameSp){ e.holder.remove(e.nameSp); e.nameSp=makeLabel(nm,0,2.1,0,true); scene.remove(e.nameSp); labels.splice(labels.indexOf(e.nameSp),1); e.nameSp.scale.multiplyScalar(0.85); e.holder.add(e.nameSp); e.name=nm; }
     const pose=['stand','sit','chair','lie','hold'].includes(pr.p)?pr.p:'stand'; if(pose!==e.pose){e.pose=pose; setPose(e.char,pose);}
-    const k=1-Math.exp(-dt*8); e.cur.x=lerp(e.cur.x,+pr.x||0,k); e.cur.z=lerp(e.cur.z,+pr.z||0,k); e.cur.y=lerp(e.cur.y,+pr.y||0,k);
+    const k=1-Math.exp(-dt*8); e.cur.x=lerp(e.cur.x,e.tx!=null?e.tx:(+pr.x||0),k); e.cur.z=lerp(e.cur.z,e.tz!=null?e.tz:(+pr.z||0),k); e.cur.y=lerp(e.cur.y,+pr.y||0,k);
     let dr=(+pr.r||0)-e.cur.r; while(dr>Math.PI)dr-=Math.PI*2; while(dr<-Math.PI)dr+=Math.PI*2; e.cur.r+=dr*k;
     e.holder.position.set(e.cur.x,e.cur.y,e.cur.z); e.holder.rotation.y=e.cur.r;
     if(pr.mv) e.walk+=dt*6; animChar(e.char,e.walk,!!pr.mv,t,'');
