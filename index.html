@@ -1277,7 +1277,20 @@ const nowTime=()=>new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'
 function logDay(type,text){
   const l=store.get('yeoun-log',[]); const e={d:dayKey(),tm:nowTime(),type,text:String(text).slice(0,300)};
   const last=l[0]; if(last&&last.d===e.d&&last.type===e.type&&last.text===e.text) return;
-  l.unshift(e); store.set('yeoun-log',l.slice(0,500)); if(typeof cloudLog==='function') cloudLog(e);
+  l.unshift(e); store.set('yeoun-log',l.slice(0,500)); if(typeof cloudLog==='function') cloudLog(e); maybeKeepHint();
+}
+/* 기록이 처음 쌓일 때 한 번만: 구글로 매일 이어가기 안내 */
+function maybeKeepHint(){
+  try{ if(!NET.fb||NET.linked||store.get('yeoun-keep-hinted',false)) return; }catch(e){ return; }
+  store.set('yeoun-keep-hinted',true);
+  setTimeout(()=>{ if(NET.linked) return; if(document.getElementById('keepHint')) return;
+    const d=document.createElement('div'); d.id='keepHint';
+    d.style.cssText='position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:40;width:min(360px,calc(100vw - 28px));background:rgba(255,253,248,.97);color:#3a3833;border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:14px 16px;font-size:13.5px;line-height:1.6';
+    d.innerHTML='<b style="font-size:14.5px">🌿 고민 빌리지에서의 첫 기록이 생겼어요</b><div style="margin-top:4px;color:#5a5650">이 기록은 지금 이 폰(브라우저)에만 담겨 있어요. 구글로 연결해 두면 폰을 바꾸거나 컴퓨터로 들어와도 고민 빌리지에서의 매일이 그대로 이어져요. 내 별명만 보이고, 구글 이름과 이메일은 아무에게도 보이지 않아요.</div><div class="row" style="margin-top:10px;gap:6px;justify-content:flex-end"><button class="gbtn" id="khLater">괜찮아요</button><button class="pbtn" id="khGo">구글로 연결하기</button></div>';
+    document.body.appendChild(d);
+    const close=()=>{d.remove();};
+    $('#khLater').onclick=close; $('#khGo').onclick=()=>{close();keepWithGoogle();};
+  },2500);
 }
 const LOG_ICON={'차명상':'🍵','움직임':'🧘','호흡':'🌬','일기':'📔','말하기':'💬','모닥불':'🔥','요리':'🍲','그림':'🎨','만들기':'🏺','음악':'🎧','사우나':'♨','낚시':'🎣','채집':'🌿','러닝':'👟','걷기':'👣','물놀이':'🌊','스노클':'🐠','온천':'♨','대화':'🗨','편지':'✉'};
 let journalTab='today';
