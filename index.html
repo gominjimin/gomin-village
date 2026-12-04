@@ -234,7 +234,7 @@
    GoatCounter 사이트 코드를 아래 따옴표 안에 넣으면 켜져요. 예: 'goimin-village' */
 const GC_CODE='';
 /* 새 버전 자동 반영: 깃허브 주소에서 예전 버전이 남아 있으면 새로 불러와요 */
-const APP_VER='2026-12-05-0305';
+const APP_VER='2026-12-05-0310';
 (function(){if(!/github\.io$/.test(location.hostname))return;
   const check=()=>fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(tx=>{const m=tx.match(/const APP_VER='([^']+)'/);if(!m||m[1]===APP_VER)return;
     const k='yeoun-reloaded-'+m[1];try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');}catch(e){}
@@ -3368,7 +3368,7 @@ function endTea(){ barFold=false; $('#teaBar').classList.remove('fold2','teaside
 let act=null;
 const CORNER_ACTS=new Set(['gather','seagather','forest','seapil','ripen','dogwalk']);
 let barFold=false;
-function sessionOn(){return !!(act||(typeof teaSession!=='undefined'&&teaSession)||(typeof classSession!=='undefined'&&classSession));}
+function sessionOn(){return !!((typeof mode!=='undefined'&&mode&&mode!=='walk')||(document.getElementById('cue')&&document.getElementById('cue').style.display==='flex')||act||(typeof teaSession!=='undefined'&&teaSession)||(typeof classSession!=='undefined'&&classSession));}
 function bfSync(){const bar=$('#teaBar');const h=$('#bfHead');if(!h)return;bar.classList.toggle('fold2',barFold);const b=$('#bfBtn');if(b)b.textContent=barFold?'▾ 안내 펴기':'▴ 안내 접기';
   const pr=$('#bfPrim'),cap=$('#bfCap');if(!pr)return;if(!barFold){pr.innerHTML='';if(cap)cap.innerHTML='';h.dataset.sig='';return;}
   /* 접힌 상태: 지금 안내 한 줄 + 바로 누를 수 있는 버튼들 */
