@@ -230,7 +230,7 @@
    GoatCounter 사이트 코드를 아래 따옴표 안에 넣으면 켜져요. 예: 'goimin-village' */
 const GC_CODE='';
 /* 새 버전 자동 반영: 깃허브 주소에서 예전 버전이 남아 있으면 새로 불러와요 */
-const APP_VER='2026-12-05-0120';
+const APP_VER='2026-12-05-0240';
 (function(){if(!/github\.io$/.test(location.hostname))return;
   const check=()=>fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(tx=>{const m=tx.match(/const APP_VER='([^']+)'/);if(!m||m[1]===APP_VER)return;
     const k='yeoun-reloaded-'+m[1];try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');}catch(e){}
@@ -304,9 +304,9 @@ const ZONES = [
   desc:'창가 책상에 앉아 오늘의 나를 적어요. 누구에게도 보여주지 않아도 되는 글이에요.',
   items:['오늘 내 몸이 보낸 신호 적기','오늘 좋았던 감각 하나','나에게 해주고 싶은 말'],
   care:'이 방에서는 서로 말을 걸지 않아요.',action:'diary'},
- {id:'music',name:'음악 감상실',area:'실내',senses:['청각'],pos:[-8,-31],
-  desc:'최고급 오디오로 소리를 온몸으로 들어요. 예민한 귀가 가장 큰 기쁨이 되는 방이에요.',
-  items:['푹신한 소파에 기대 눈 감고 듣기','소리의 결과 공간감 느끼기','소리가 끝난 뒤의 고요까지 듣기'],
+ {id:'music',name:'고민 라디오',area:'실내',senses:['청각'],pos:[-8,-31],
+  desc:'고독하고 예민한 사람들의 고민을 마을지기가 천천히 읽어 주는 라디오 스튜디오예요. 소파에 기대 지난 방송을 듣거나, 내 고민을 사연으로 보내요.',
+  items:['소파에 기대 고민 라디오 듣기','우체통에 내 고민 사연 보내기','방송을 기다리며 잔잔한 소리 듣기'],
   care:'볼륨은 가장 예민한 사람에게 맞춰요.',action:'music'},
  {id:'speak',name:'솔직하게 말하기 연습실',area:'실내',senses:['마음'],pos:[9,-31],
   desc:'내 마음을 눈치 보지 않고 그대로 말하는 연습을 해요. 작은 문장 하나부터 시작해요.',
@@ -3253,7 +3253,12 @@ function buildRoom(z){
       box(5,0.02,3.4,mat('#c8b49a'),0,0.01,1.2,sc);
       box(4.4,0.55,1.3,mat('#b8a08a'),0,0.3,2.4,sc); box(4.4,0.9,0.35,mat('#a78f79'),0,0.7,3.05,sc); C(-1.5,2.5,0.9);C(0,2.5,0.9);C(1.5,2.5,0.9);
       people.push(iperson(sc,-1,2.3,'#c9b6a2',{sit:true,rot:Math.PI,anim:'sway'})); people.push(iperson(sc,1.2,2.3,'#b7c4c8',{sit:true,rot:Math.PI,anim:'sway'}));
-      makeLabelIn(sc,'최고급 오디오',0,3.2,-D/2+1);
+      makeLabelIn(sc,'고민 라디오 스튜디오',0,3.35,-D/2+1);
+      { const cv=document.createElement('canvas');cv.width=256;cv.height=96;const g=cv.getContext('2d');g.fillStyle='#2a1c18';g.fillRect(0,0,256,96);g.strokeStyle='#ff6b4a';g.lineWidth=6;g.strokeRect(8,8,240,80);g.fillStyle='#ff6b4a';g.font='bold 46px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('ON AIR',128,50);
+        const tx=new THREE.CanvasTexture(cv);const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.4,0.52),new THREE.MeshBasicMaterial({map:tx,transparent:true}));sign.position.set(0,2.75,-D/2+0.03);sc.add(sign);fx.push(o=>{sign.material.opacity=0.75+Math.sin(o*2.2)*0.25;}); }
+      { const mic=new THREE.Group();const mm=mat('#2e2b28');const st=cyl(0.015,0.015,0.35,mm,0,0.17,0,mic,8);const head=new THREE.Mesh(new THREE.SphereGeometry(0.07,14,10),mat('#6f6a64'));head.position.y=0.38;mic.add(head);const base=cyl(0.09,0.1,0.03,mm,0,0.015,0,mic,14);mic.position.set(-0.75,0.7,-D/2+1);sc.add(mic); }
+      { const rd=new THREE.Group();box(0.62,0.36,0.22,mat('#9a6b47'),0,0.18,0,rd);box(0.26,0.26,0.01,mat('#d9c7a8'),-0.14,0.19,0.115,rd);const k1=cyl(0.035,0.035,0.03,mat('#3a2e26'),0.15,0.24,0.12,rd,10);k1.rotation.x=Math.PI/2;const k2=cyl(0.035,0.035,0.03,mat('#3a2e26'),0.15,0.12,0.12,rd,10);k2.rotation.x=Math.PI/2;rd.position.set(1.35,0.55,2.1);rd.rotation.y=Math.PI;sc.add(rd); box(0.7,0.55,0.5,M.woodDark,1.35,0.27,2.1,sc); }
+      { const mb=new THREE.Group();const red=mat('#c0563f');box(0.42,0.5,0.34,red,0,1.05,0,mb);const top=cyl(0.21,0.21,0.34,red,0,1.3,0,mb,16);top.rotation.z=Math.PI/2;top.scale.set(1,1,0.8);box(0.26,0.03,0.02,mat('#2a2420'),0,1.16,0.175,mb);cyl(0.04,0.05,0.8,mat('#6b5642'),0,0.4,0,mb,8);mb.position.set(W/2-1.3,0,1.6);sc.add(mb);makeLabelIn(sc,'사연 우체통',W/2-1.3,1.85,1.6);C(W/2-1.3,1.6,0.5); }
       for(let i=0;i<12;i++) box(0.05,0.4,0.4,mat(colors[i%5]),-W/2+0.4,0.4+Math.floor(i/6)*0.5,-2+(i%6)*0.45,sc);
       break;}
     case 'speak':{
@@ -3521,16 +3526,37 @@ function startDiary(){
   });
 }
 
-/* 음악 */
+/* 고민 라디오 (구 음악 감상실) */
+/* 방송을 올리면 여기에 한 줄씩 추가하면 돼요. audio는 음성 파일 주소(없으면 글로만 보여요). */
+const RADIO_EPISODES=[
+  // {no:1,date:'2027-01-10',title:'사람들 속에서 금방 지치는 나',name:'새벽',story:'사연 내용…',reply:'마을지기의 답장…',audio:''},
+];
+function openWorryLetter(){openInbox();setTimeout(()=>{const c=document.querySelector('#ibKind [data-k="고민"]');if(c)c.click();},60);}
 function startMusic(){
   startAct({id:'music',playing:false,standAt:[-1.9,1.2],
-    start(){seatMe(-1.95,2.35,Math.PI,'chair',0.12);camTo([-3.9,2.1,3.9],[0.3,1.1,-2.6]);
-      showBar(`<div id="tc">소파에 기대 눈을 감아요. 소리의 결과 공간감을 온몸으로 느껴요.</div>
+    start(){seatMe(-1.95,2.35,Math.PI,'chair',0.12);camTo([-3.9,2.1,3.9],[0.3,1.1,-2.6]);this.view='list';this.render();},
+    render(){
+      const eps=RADIO_EPISODES.slice().sort((a,b)=>b.no-a.no);
+      if(this.view==='ep'&&this.ep){const e=this.ep;
+        showBar(`<div id="tc"><b>📻 고민 라디오 ${e.no}회 · ${esc(e.title||'')}</b><div style="font-size:12.5px;color:var(--soft);margin-top:2px">${esc(e.date||'')} · ${esc(e.name||'익명의 이웃')} 님의 사연</div>
+          ${e.audio?`<audio id="rdAudio" src="${esc(e.audio)}" controls style="width:100%;margin-top:8px"></audio>`:''}
+          <div style="text-align:left;max-height:30vh;overflow:auto;margin-top:8px;line-height:1.75;font-size:13.5px"><div style="white-space:pre-wrap">${esc(e.story||'')}</div>${e.reply?`<div style="margin-top:10px;padding-top:8px;border-top:1px solid #e6dccb"><b>마을지기의 답장</b><div style="white-space:pre-wrap;margin-top:4px">${esc(e.reply)}</div></div>`:''}</div></div>
+          <div class="row" style="justify-content:center"><button class="gbtn" id="rdBack">다른 방송 보기</button><button class="pbtn" id="rdSend">✉️ 나도 사연 보내기</button>${barTools()}</div>`);
+        $('#rdBack').onclick=()=>{const a=$('#rdAudio');if(a)a.pause();this.view='list';this.render();};$('#rdSend').onclick=()=>openWorryLetter();
+        const a=$('#rdAudio');if(a){a.onplay=()=>{this.playing=true;stopMusic();};a.onpause=()=>{this.playing=false;};}
+        return;}
+      showBar(`<div id="tc"><b>📻 고민 라디오</b><div style="margin-top:4px;line-height:1.7">${eps.length?'고독하고 예민한 사람들의 고민을 마을지기가 천천히 읽어 드려요. 듣고 싶은 방송을 골라요.':'아직 방송된 사연이 없어요.<br>고독하고 예민한 당신의 고민을 들려주세요.<br><b>첫 사연의 주인공</b>이 되어 주세요.'}</div></div>
+        ${eps.length?`<div style="max-height:24vh;overflow:auto;margin:4px 0 8px">${eps.map((e,i)=>`<button class="gbtn" data-ep="${i}" style="display:block;width:100%;text-align:left;margin:4px 0">${e.no}회 · ${esc(e.title||'')} <small style="color:var(--soft)">· ${esc(e.date||'')}</small></button>`).join('')}</div>`:''}
+        <div class="row" style="justify-content:center"><button class="pbtn" id="rdSend">✉️ 사연 보내기</button></div>
+        <div style="font-size:12px;color:var(--soft);margin-top:10px;text-align:center">방송을 기다리며 잔잔한 소리 듣기</div>
         <div class="row" style="justify-content:center"><button class="chip" data-k="bowl">싱잉볼</button><button class="chip" data-k="pad">잔잔한 화음</button><button class="chip" data-k="rain">빗소리</button><button class="chip" data-k="stop">멈추기</button></div>
         <div class="row" style="justify-content:center;margin-top:8px">${barTools()}</div>`);
-      $('#teaBar').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{$('#teaBar').querySelectorAll('[data-k]').forEach(x=>x.classList.remove('on'));if(b.dataset.k==='stop'){stopMusic();this.playing=false;return;}b.classList.add('on');playMusic(b.dataset.k);this.playing=true;logDay('음악',`음악 감상실에서 ${b.textContent}을(를) 들었어요`);});wireTools();},
+      $('#rdSend').onclick=()=>openWorryLetter();
+      $('#teaBar').querySelectorAll('[data-ep]').forEach(b=>b.onclick=()=>{stopMusic();this.ep=eps[+b.dataset.ep];this.view='ep';this.render();logDay('라디오',`고민 라디오 ${this.ep.no}회를 들었어요`);});
+      $('#teaBar').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{$('#teaBar').querySelectorAll('[data-k]').forEach(x=>x.classList.remove('on'));if(b.dataset.k==='stop'){stopMusic();this.playing=false;return;}b.classList.add('on');playMusic(b.dataset.k);this.playing=true;logDay('라디오','방송을 기다리며 '+b.textContent+'을(를) 들었어요');});
+    },
     update(){const p=me.userData.char.userData.parts;const k=this.playing?1:0.3;p.head.rotation.z=Math.sin(t*0.9)*0.08*k;p.head.rotation.x=0.05+Math.sin(t*1.8)*0.04*k;me.userData.char.userData.body.rotation.z=Math.sin(t*0.9)*0.03*k;},
-    end(){stopMusic();me.userData.char.userData.body.rotation.z=0;}
+    end(){stopMusic();const a=$('#rdAudio');if(a)a.pause();me.userData.char.userData.body.rotation.z=0;}
   });
 }
 
@@ -4083,7 +4109,7 @@ const ROOM_ACTS={
   tea:{label:'방석에 앉아 차 마시기',go:()=>startTea()},
   mat:{label:'컨디션 체크하고 시작',go:()=>startNeuro()}, reformer:{label:'매트에 누워 움직임 명상',go:()=>startClass()}, laugh:{label:'둘러앉아 웃음 연습',go:()=>startLaugh()}, dance:{label:'함께 움직이기',go:()=>startClass()},
   breath:{label:'방석에 앉아 숨 쉬기',go:startBreath}, diary:{label:'책상에 앉아 일기 쓰기',go:startDiary}, cook:{label:'요리 시작하기',go:startCook},
-  music:{label:'소파에 앉아 듣기',go:startMusic}, speak:{label:'둘러앉아 말해보기',go:startSpeak}, paint:{label:'이젤 앞에서 그리기',go:startPaint},
+  music:{label:'소파에 앉아 라디오 듣기',go:startMusic}, speak:{label:'둘러앉아 말해보기',go:startSpeak}, paint:{label:'이젤 앞에서 그리기',go:startPaint},
   craft:{label:'그릇 빚기 (물레·손)',go:startCraft}, sauna:{label:'벤치에 앉아 쉬기',go:startSauna}, sleep:{label:'요에 누워 바디스캔',go:()=>startSleep()}
 };
 function showRoomBar(z){
