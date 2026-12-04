@@ -227,7 +227,7 @@
    GoatCounter 사이트 코드를 아래 따옴표 안에 넣으면 켜져요. 예: 'goimin-village' */
 const GC_CODE='';
 /* 새 버전 자동 반영: 깃허브 주소에서 예전 버전이 남아 있으면 새로 불러와요 */
-const APP_VER='2026-12-04-1740';
+const APP_VER='2026-12-04-1745';
 (function(){if(!/github\.io$/.test(location.hostname))return;
   const check=()=>fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(tx=>{const m=tx.match(/const APP_VER='([^']+)'/);if(!m||m[1]===APP_VER)return;
     const k='yeoun-reloaded-'+m[1];try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');}catch(e){}
@@ -1885,14 +1885,14 @@ function startGather(){
     pick(type){if(this.busy)return;if(needLeft(type)<=0){const P=PLANTS[type];this.render(`<b>${P.icon} ${P.name}</b> · ${esc(INGR[type]?INGR[type].desc:P.desc)}<br><span style="color:var(--clay)">${gatherBlockMsg(type)}</span>`);return;}const list=plantObjs.filter(p=>p.type===type);const p=list.find(o=>!o.picked)||list[0];this.busy=true;this.target=p;this.ph='walk';this.pt=t;
       const P=PLANTS[type];$('#tc').innerHTML=`<b>${P.icon} ${P.name}</b> 쪽으로 걸어가요…`;},
     update(dt){const p=this.target;
-      if(p&&this.ph==='walk'){const tx=p.x,tz=p.z-1.0;const dx=tx-player.x,dz=tz-player.z,d=Math.hypot(dx,dz);if(d>0.15){const sp=Math.min(d,dt*3);player.x+=dx/d*sp;player.z+=dz/d*sp;me.rotation.y=Math.atan2(dx,dz);me.userData.moving=true;me.userData.walk=(me.userData.walk||0)+dt*4;}else{this.ph='pick';this.pt=t;me.userData.moving=false;me.rotation.y=0;setPose(me.userData.char,'crouch');const P=PLANTS[p.type];
+      if(p&&this.ph==='walk'){const tx=p.x,tz=p.z-1.0;if(t-this.pt>3.5){player.x=tx;player.z=tz;}const dx=tx-player.x,dz=tz-player.z,d=Math.hypot(dx,dz);if(d>0.15){const sp=Math.min(d,dt*3);player.x+=dx/d*sp;player.z+=dz/d*sp;me.rotation.y=Math.atan2(dx,dz);me.userData.moving=true;me.userData.walk=(me.userData.walk||0)+dt*4;}else{this.ph='pick';this.pt=t;me.userData.moving=false;me.rotation.y=0;setPose(me.userData.char,'crouch');const P=PLANTS[p.type];
         $('#tc').innerHTML=`<b>${P.icon} ${P.name}</b> · ${esc(P.desc)}<br><span style="color:var(--soft)">${esc(P.how)}</span>`;sfxRustle();}
         outCam([player.x+1.8,2.3,player.z-2.2],[p.x,0.5,p.z]);}
       if(p&&this.ph==='pick'){const k=t-this.pt;const pp=me.userData.char.userData.parts;me.rotation.y=0;
         pp.armR.rotation.set(-1.3+Math.sin(k*3)*0.15,0,-0.2);pp.armL.rotation.set(-1.0,0,0.2);pp.head.rotation.x=0.5;
         if(k>1.6&&!p.picked){p.picked=1;p.g.scale.setScalar(0.55);addIngr(p.type);logDay('채집',`정원에서 ${PLANTS[p.type].name}을(를) 채집했어요`);sfxRustle();
           const leaf=M3(new THREE.SphereGeometry(0.06,8,6),sm2('#6fb06a'));leaf.scale.set(1.4,0.4,0.9);holdProp(leaf);this.leaf=leaf;}
-        if(k>4.2){this.ph=null;setPose(me.userData.char,'stand');if(this.leaf){this.leaf.parent&&this.leaf.parent.remove(this.leaf);this.leaf=null;}this.busy=false;const P=PLANTS[p.type];this.render(`<b>${P.icon} ${P.name}</b>을(를) 바구니에 담았어요. ${esc(INGR[p.type]?INGR[p.type].desc:P.desc)}`);setTimeout(()=>{p.picked=0;p.g.scale.setScalar(1);},60000);}}
+        if(k>4.2){this.ph=null;setPose(me.userData.char,'stand');if(this.leaf){this.leaf.parent&&this.leaf.parent.remove(this.leaf);this.leaf=null;}this.busy=false;this.cam=null;player.yaw=Math.PI/2;const P=PLANTS[p.type];this.render(`<b>${P.icon} ${P.name}</b>을(를) 바구니에 담았어요. ${esc(INGR[p.type]?INGR[p.type].desc:P.desc)}`);setTimeout(()=>{p.picked=0;p.g.scale.setScalar(1);},60000);}}
     },
     end(){setPose(me.userData.char,'stand');this.tagsOn(false);}
   });
@@ -2275,11 +2275,11 @@ function startForest(){
       const o=fruitObjs.find(f=>f.type===type&&!f.picked);if(!o){this.render('지금은 딸 열매가 없어요. 나무가 다시 열매를 맺을 때까지 기다려요.');return;}this.busy=true;this.o=o;this.ph='walk';$('#tc').innerHTML=`<b>${INGR[type].icon} ${INGR[type].name}</b> 쪽으로 걸어가요…`;},
     update(dt){if(!this.busy&&t-this.ct>9){this.ct=t;this.ci=(this.ci+1)%cues.length;const e=$('#tc');if(e&&!this.o)e.textContent=cues[this.ci];}
       const o=this.o;if(!o)return;const pp=me.userData.char.userData.parts;
-      if(this.ph==='walk'){const tx=o.x-0.6,tz=o.z+0.6;const dx=tx-player.x,dz=tz-player.z,d=Math.hypot(dx,dz);if(d>0.15){const sp=Math.min(d,dt*3);player.x+=dx/d*sp;player.z+=dz/d*sp;me.rotation.y=Math.atan2(dx,dz);me.userData.moving=true;me.userData.walk=(me.userData.walk||0)+dt*4;}else{this.ph='pick';this.pt=t;me.userData.moving=false;me.rotation.y=Math.atan2(o.x-player.x,o.z-player.z);if(o.type==='chestnut')setPose(me.userData.char,'crouch');sfxRustle();}
+      if(this.ph==='walk'){const tx=o.x-0.6,tz=o.z+0.6;if(t-this.pt>3.5){player.x=tx;player.z=tz;}const dx=tx-player.x,dz=tz-player.z,d=Math.hypot(dx,dz);if(d>0.15){const sp=Math.min(d,dt*3);player.x+=dx/d*sp;player.z+=dz/d*sp;me.rotation.y=Math.atan2(dx,dz);me.userData.moving=true;me.userData.walk=(me.userData.walk||0)+dt*4;}else{this.ph='pick';this.pt=t;me.userData.moving=false;me.rotation.y=Math.atan2(o.x-player.x,o.z-player.z);if(o.type==='chestnut')setPose(me.userData.char,'crouch');sfxRustle();}
         outCam([player.x+2.2,player.y+2.4,player.z+2.6],[o.x,o.y,o.z]);}
       if(this.ph==='pick'){const k=t-this.pt;me.rotation.y=Math.atan2(o.x-player.x,o.z-player.z);if(o.type==='chestnut'){pp.armR.rotation.set(-1.3,0,-0.2);pp.head.rotation.x=0.5;}else{pp.armR.rotation.set(-2.7+Math.sin(k*4)*0.1,0,-0.2);pp.head.rotation.x=-0.4;}
         if(k>1.4&&!o.picked){o.picked=1;o.g.visible=false;addIngr(o.type);logDay('채집',`숲에서 ${INGR[o.type].name}을(를) 땄어요`);sfxRustle();}
-        if(k>2.6){this.ph=null;this.busy=false;this.o=null;setPose(me.userData.char,'stand');this.render(`<b>${INGR[o.type].icon} ${INGR[o.type].name}</b>을(를) 바구니에 담았어요. ${esc(INGR[o.type].desc)}`);setTimeout(()=>{o.picked=0;o.g.visible=true;},90000);}}},
+        if(k>2.6){this.ph=null;this.busy=false;this.o=null;this.cam=null;player.yaw=me.rotation.y?Math.PI/2-me.rotation.y:player.yaw;setPose(me.userData.char,'stand');this.render(`<b>${INGR[o.type].icon} ${INGR[o.type].name}</b>을(를) 바구니에 담았어요. ${esc(INGR[o.type].desc)}`);setTimeout(()=>{o.picked=0;o.g.visible=true;},90000);}}},
     end(){setPose(me.userData.char,'stand');(window.__treeTags||[]).forEach(g=>{g.lb.visible=false;g.ring.visible=false;});}
   });
 }
