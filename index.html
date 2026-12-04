@@ -227,7 +227,7 @@
    GoatCounter 사이트 코드를 아래 따옴표 안에 넣으면 켜져요. 예: 'goimin-village' */
 const GC_CODE='';
 /* 새 버전 자동 반영: 깃허브 주소에서 예전 버전이 남아 있으면 새로 불러와요 */
-const APP_VER='2026-12-04-1735';
+const APP_VER='2026-12-04-1740';
 (function(){if(!/github\.io$/.test(location.hostname))return;
   const check=()=>fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(tx=>{const m=tx.match(/const APP_VER='([^']+)'/);if(!m||m[1]===APP_VER)return;
     const k='yeoun-reloaded-'+m[1];try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');}catch(e){}
@@ -1873,7 +1873,7 @@ function startGather(){
   startAct({id:'gather',outdoor:true,
     start(){seatOut(-38,23.6,Math.PI/2,null);outdoorSeat=null;
       if(!window.__plantTags){window.__plantTags=plantObjs.map(o=>{const P=PLANTS[o.type];const lb=makeLabel(`${P.icon} ${P.name}`,o.g.position.x,o.g.position.y+0.95,o.g.position.z,true);labels.splice(labels.indexOf(lb),1);lb.scale.multiplyScalar(0.62);lb.material.depthTest=false;lb.renderOrder=20;return {o,lb};});}
-      this.tagsOn(true);this.render('');outCam([-38,4.8,20],[-38,0.4,29]);},
+      this.tagsOn(true);this.render('');player.yaw=Math.PI/2;player.pitch=0.5;player.dist=6.5;me.rotation.y=0;},
     tagsOn(v){(window.__plantTags||[]).forEach(({o,lb})=>{lb.visible=v&&!o.picked&&o.g.visible!==false;if(v)lb.material.opacity=needLeft(o.type)>0?1:0.5;});},
     render(msg){this.tagsOn(true);const bk=getBasket();
       const chips=Object.entries(PLANTS).map(([k,p])=>gChip(k,'p',p.icon,p.name,bk[k])).join('');
@@ -2266,7 +2266,7 @@ function buildSeaItems(){if(seaItems.length)return;const cx=60,cz=-22;const mk={
 function startForest(){
   const cues=['발바닥 아래 낙엽이 바스락거리는 소리를 들어요.','나무 사이로 스며드는 빛을 바라봐요.','숲의 냄새를 깊게 들이마셔요. 흙, 나뭇잎, 익은 열매의 향.','나무 껍질을 손바닥으로 쓸어봐요. 거칠고 따뜻해요.'];
   startAct({id:'forest',outdoor:true,
-    start(){(window.__treeTags||[]).forEach(g=>g.lb.visible=true);this.render('');outCam([-48,4.5,-6],[-53.5,1.5,-16]);this.ct=t;this.ci=0;logDay('걷기','숲길을 천천히 거닐며 숲 명상을 했어요');},
+    start(){(window.__treeTags||[]).forEach(g=>g.lb.visible=true);this.render('');player.yaw=Math.atan2(-16-(player.z),-53.5-(player.x));player.pitch=0.4;player.dist=7;this.ct=t;this.ci=0;logDay('걷기','숲길을 천천히 거닐며 숲 명상을 했어요');},
     render(msg){const b=getBasket();(window.__treeTags||[]).forEach(g=>{const n=needLeft(g.type)>0;g.ring.visible=n;g.lb.material.opacity=n?1:0.55;});const chips=['persimmon','chestnut','jujube'].map(k=>gChip(k,'f',INGR[k].icon,INGR[k].name,b[k])).join('');
       showBar(`<div style="text-align:center;font-size:12.5px;margin-bottom:4px">${planLine()}</div><div id="tc">${msg||cues[this.ci||0]}</div><div class="row" style="justify-content:center;gap:5px">${chips}</div><div class="row" style="justify-content:center;margin-top:8px"><button class="gbtn" id="gBasket">🧺 요리 정하기</button>${b.persimmon?'<button class="gbtn" id="gRipen">🟠 부엌 창가에서 감 익히기</button>':''}${barTools()}</div>`);
       if($('#gRipen'))$('#gRipen').onclick=()=>goRipen();
