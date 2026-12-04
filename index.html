@@ -1339,7 +1339,7 @@ function renderPeople(){const me_={n:myNick||'나',loc:myLoc(),x:player.x,z:play
   $('#pmBody').innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">지금 마을에 있는 사람 ${NET.peers.size+1}명</h2><button class="gbtn" id="pmClose">닫기</button></div>
     ${VIS.unique!=null?`<div class="entry" style="background:#f3ede2"><b>지금까지 다녀간 사람 ${VIS.unique}명</b><br><span class="note">${VIS.src==='gc'?'이 마을 주소로 들어온 방문자 수예요.':`오늘 ${VIS.today}명 · 누적 방문 ${VIS.total}회 (30분 넘게 지나 다시 오면 1회 더 세어요)`}</span></div>`:''}<p class="note">이 마을 링크를 함께 연 사람들이 실시간으로 보여요. 이름과 있는 곳만 보이고, 다른 정보는 보이지 않아요.</p>${rows.join('')}`;$('#pmClose').onclick=()=>$('#peopleM').style.display='none';}
 function netUpdate(dt){
-  if(!NET.room) return;
+  if(!NET.room){ if(me.userData.bubble&&t-me.userData.bubbleT>9) setBubble(me,null); return; }
   pushPresence(false);
   const loc=myLoc(), sc=interior?interior.scene:scene;
   for(const e of NET.peers.values()){
@@ -3454,7 +3454,7 @@ function sayAs(){return null;}
 function startSpeak(){
   const replies=[['잘 들었어요.','말해줘서 고마워요.'],['그 마음 그대로 괜찮아요.','여기서는 눈치 보지 않아도 돼요.'],['충분히 그럴 수 있어요.','용기 내줘서 고마워요.']];
   startAct({id:'speak',topic:null,ii:0,nodT:-9,standAt:[-1.6,1.2],
-    start(){seatMe(-2.6,0,Math.PI/2,'chair',-0.06);const mob=innerWidth<760;camTo(mob?[-4.8,3.1,0.5]:[-5.6,2.9,1.9],mob?[0.9,0.3,-0.1]:[0.6,0.95,-0.3]);camera.fov=mob?76:55;camera.updateProjectionMatrix();
+    start(){seatMe(-2.6,0,Math.PI/2,'chair',-0.06);const mob=innerWidth<760;if(mob&&interior){this.hidden=[];interior.scene.traverse(o=>{if((o.isMesh||o.isSprite)&&o.visible){const wp=new THREE.Vector3();o.getWorldPosition(wp);if(wp.y>2.3&&!o.userData.keep){o.visible=false;this.hidden.push(o);}}});}camTo(mob?[-4.6,10.5,0.01]:[-5.6,2.9,1.9],mob?[0.5,0.2,0]:[0.6,0.95,-0.3]);camera.fov=mob?68:55;camera.updateProjectionMatrix();
       const stone=M3(new THREE.SphereGeometry(0.06,8,6),M.stone);stone.scale.y=0.6;holdProp(stone);this.pick();},
     pick(){showBar(`<div id="tc">오늘은 무엇을 연습해볼까요?</div><div class="row" style="justify-content:center;gap:5px">${Object.keys(SPEAK_TOPICS).map(k=>`<button class="chip" data-t="${k}">${k}</button>`).join('')}</div><div class="row" style="justify-content:center;margin-top:8px">${barTools()}</div>`);
       $('#teaBar').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{this.topic=b.dataset.t;this.ii=0;this.render();});wireTools();},
@@ -3465,14 +3465,14 @@ function startSpeak(){
         <input type="text" id="si" placeholder="빈칸에 들어갈 말 (예: ${esc(ex)})">
         <div class="row" style="justify-content:center;margin-top:8px"><button class="pbtn" id="sgo">문장 전체 소리 내어 말하기</button><button class="gbtn" id="sex">예시로 말해보기</button><button class="gbtn" id="snx">다음 문장</button><button class="gbtn" id="stp">주제 바꾸기</button>${barTools()}</div>
         <div id="sout"></div>`);
-      const go=(v)=>{const full=fillTpl(tpl,v);this.nodT=t;logDay('말하기',`[${this.topic}] ${full}`);setBubble(me,full);if(me.userData.bubble){const mb=me.userData.bubble;mb.scale.multiplyScalar(0.5);mb.position.y=1.85+mb.scale.y/2;}try{const si=$('#si');if(si)si.blur();}catch(e){}barFold=true;setTimeout(bfSync,30);
+      const go=(v)=>{const full=fillTpl(tpl,v);this.nodT=t;logDay('말하기',`[${this.topic}] ${full}`);setBubble(me,full);if(me.userData.bubble){const mb=me.userData.bubble;mb.scale.multiplyScalar(innerWidth<760?1.1:0.5);mb.position.y=1.85+mb.scale.y/2;}try{const si=$('#si');if(si)si.blur();}catch(e){}barFold=true;setTimeout(bfSync,30);
         const rp=replies[Math.floor(Math.random()*replies.length)];
         $('#sout').innerHTML=`<div class="entry"><small>내가 한 말</small>${esc(full)}<br><br><b>${esc(rp[0])}</b> <span style="color:var(--soft)">· ${esc(rp[1])}</span></div>`;
         try{speechSynthesis.cancel();}catch(e){}
         me.userData.talking=true; setTimeout(()=>{me.userData.talking=false;},Math.min(6000,800+full.length*180));
         const EMP=['솔직하게 말하는 용기가 멋져요.','지금처럼 잘할 수 있어요.','자신에게 솔직한 모습이 좋아요.','말해줘서 고마워요.','그 마음 그대로 괜찮아요.','충분히 그렇게 느낄 수 있어요.','천천히 해도 괜찮아요.','나도 그런 적 있어요.'];
         const pool=EMP.slice().sort(()=>Math.random()-0.5);const ppl=(interior&&interior.people)||[];
-        ppl.forEach((pp,k)=>{setTimeout(()=>{if(!interior||act!==this)return;setBubble(pp,pool[k%pool.length]);if(pp.userData.bubble){const pb=pp.userData.bubble;pb.scale.multiplyScalar(0.7);pb.position.y=1.75+pb.scale.y/2;}
+        ppl.forEach((pp,k)=>{setTimeout(()=>{if(!interior||act!==this)return;setBubble(pp,pool[k%pool.length]);if(pp.userData.bubble){const pb=pp.userData.bubble;pb.scale.multiplyScalar(innerWidth<760?1.05:0.7);if(innerWidth<760)pb.position.z=1.1;pb.position.y=1.75+pb.scale.y/2;}
           setTimeout(()=>{if(pp.userData.bubble&&t-pp.userData.bubbleT>6)setBubble(pp,null);},7000);},1400+k*900);});
         };
       $('#sgo').onclick=()=>{const v=$('#si').value.trim();if(!v){$('#si').focus();return;}go(v);$('#si').value='';};
@@ -3483,7 +3483,7 @@ function startSpeak(){
       wireTools();},
     update(){const n=t-this.nodT<4;interior.people.forEach((p,i)=>{p.userData.parts.head.rotation.x=n?0.18+Math.sin((t-this.nodT)*4+i)*0.16:0;});
       const p=me.userData.char.userData.parts;p.armR.rotation.set(-0.9,0,-0.25);},
-    end(){((interior&&interior.people)||[]).forEach(pp=>setBubble(pp,null));camera.fov=66;camera.updateProjectionMatrix();}
+    end(){((interior&&interior.people)||[]).forEach(pp=>setBubble(pp,null));setBubble(me,null);(this.hidden||[]).forEach(o=>o.visible=true);camera.fov=66;camera.updateProjectionMatrix();}
   });
 }
 /* 그림 */
