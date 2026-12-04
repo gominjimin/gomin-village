@@ -230,7 +230,7 @@
    GoatCounter 사이트 코드를 아래 따옴표 안에 넣으면 켜져요. 예: 'goimin-village' */
 const GC_CODE='';
 /* 새 버전 자동 반영: 깃허브 주소에서 예전 버전이 남아 있으면 새로 불러와요 */
-const APP_VER='2026-12-05-0045';
+const APP_VER='2026-12-05-0120';
 (function(){if(!/github\.io$/.test(location.hostname))return;
   const check=()=>fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(tx=>{const m=tx.match(/const APP_VER='([^']+)'/);if(!m||m[1]===APP_VER)return;
     const k='yeoun-reloaded-'+m[1];try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');}catch(e){}
@@ -1495,7 +1495,18 @@ async function renderInbox(){
     try{ const snap=await NET.db.collection('inbox').get(); const all=[]; snap.docs.forEach(d=>{const v=d.data()||{};(v.items||[]).forEach(it=>all.push(Object.assign({who:v.nick||'이웃'},it)));}); all.sort((a,b)=>(b.ts||0)-(a.ts||0));
       const subs=[];snap.docs.forEach(d=>{const v=d.data()||{};if(v.sub&&v.sub.on&&v.sub.email)subs.push({nick:v.nick||'',email:v.sub.email,ts:v.sub.ts||0});});subs.sort((a,b)=>(b.ts||0)-(a.ts||0));
       const subHtml=NET.fb?`<div class="entry" style="background:#f3ede2"><b>📮 소식 받는 사람 ${subs.length}명</b><br><span class="note">'고민지민 소식 받아보기'에 동의한 사람들이에요. 구글 시트에 붙여 넣어 정리할 수 있어요.</span>${subs.length?`<div class="row" style="margin-top:8px;gap:6px"><button class="gbtn" id="ibCsv">구글 시트용 파일 내려받기</button><button class="gbtn" id="ibCopy">목록 복사하기</button></div><div style="margin-top:8px;max-height:160px;overflow:auto;font-size:12.5px">${subs.map(x=>`<div>${esc(x.nick||'이웃')} · ${esc(x.email)} · ${x.ts?new Date(x.ts).toLocaleDateString('ko-KR'):''}</div>`).join('')}</div>`:''}</div>`:'';
-      $('#ibList').innerHTML=subHtml+(all.length?all.map(m=>`<div class="entry"><small>${esc(m.who)} · ${esc(m.d||'')} · ${esc(m.kind||'편지')}</small>${esc(m.text)}</div>`).join(''):`<p class="soft">아직 받은 편지가 없어요.</p>`);
+      const done=store.get('yeoun-radio-done',{});const RF=window.__ibFilter||'all';
+      const gom=all.filter(m=>m.kind==='고민');
+      const shown=RF==='gom'?gom:RF==='etc'?all.filter(m=>m.kind!=='고민'):all;
+      const filt=`<div class="row" style="gap:6px;margin:4px 0 8px"><button class="chip ${RF==='all'?'on':''}" data-rf="all">전체 ${all.length}</button><button class="chip ${RF==='gom'?'on':''}" data-rf="gom">🎙️ 고민 사연 ${gom.length}</button><button class="chip ${RF==='etc'?'on':''}" data-rf="etc">요청·편지 ${all.length-gom.length}</button></div>`;
+      const card=(m,i)=>{if(m.kind!=='고민')return `<div class="entry"><small>${esc(m.who)} · ${esc(m.d||'')} · ${esc(m.kind||'편지')}</small>${esc(m.text)}</div>`;
+        const r=m.radio||{};const id=String(m.ts||i);const isDone=!!done[id];
+        return `<div class="entry" style="border-left:3px solid ${r.ok?'#c08566':'#b9b2a6'}${isDone?';opacity:.6':''}"><small>🎙️ 고민 사연 · ${esc(m.d||'')} · ${r.ok?`<b style="color:#a0603e">라디오 소개 OK</b> · 불릴 이름: ${esc(r.name||'익명의 이웃')}`:'마을지기만 읽기'}</small><div style="white-space:pre-wrap;margin-top:4px">${esc(m.text)}</div>
+          <div class="row" style="gap:6px;margin-top:8px"><button class="gbtn" data-rcopy="${i}">읽기용으로 복사</button><button class="gbtn" data-rdone="${esc(id)}">${isDone?'✓ 읽었어요 (취소)':'방송에서 읽었어요 표시'}</button></div></div>`;};
+      $('#ibList').innerHTML=subHtml+filt+(shown.length?shown.map(card).join(''):`<p class="soft">아직 받은 ${RF==='gom'?'고민 사연이':'편지가'} 없어요.</p>`);
+      $('#ibList').querySelectorAll('[data-rf]').forEach(b=>b.onclick=()=>{window.__ibFilter=b.dataset.rf;renderInbox();});
+      $('#ibList').querySelectorAll('[data-rcopy]').forEach(b=>b.onclick=async()=>{const m=shown[+b.dataset.rcopy];const r=m.radio||{};const tx=`[고민 라디오] ${r.ok?(r.name||'익명의 이웃'):'익명의 이웃'} 님의 고민 (${m.d||''})\n\n${m.text}`;try{await navigator.clipboard.writeText(tx);toast('복사했어요. 대본이나 메모에 붙여 넣으면 돼요.');}catch(e){toast('복사하지 못했어요.');}});
+      $('#ibList').querySelectorAll('[data-rdone]').forEach(b=>b.onclick=()=>{const d2=store.get('yeoun-radio-done',{});const k=b.dataset.rdone;if(d2[k])delete d2[k];else d2[k]=Date.now();store.set('yeoun-radio-done',d2);renderInbox();});
       const rows=[['별명','이메일','동의한 날']].concat(subs.map(x=>[x.nick||'이웃',x.email,x.ts?new Date(x.ts).toLocaleDateString('ko-KR'):'']));
       if($('#ibCsv'))$('#ibCsv').onclick=()=>{const csv='\ufeff'+rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='고민빌리지_소식받는사람_'+dayKey()+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);};
       if($('#ibCopy'))$('#ibCopy').onclick=async()=>{try{await navigator.clipboard.writeText(rows.map(r=>r.join('\t')).join('\n'));toast('복사했어요. 구글 시트 칸을 누르고 붙여 넣으면 돼요.');}catch(e){toast('복사하지 못했어요. 파일 내려받기를 써 주세요.');}};
@@ -1505,19 +1516,29 @@ async function renderInbox(){
   const sent=store.get('yeoun-sent',[]);
   box.innerHTML=`<div class="row" style="justify-content:space-between"><h1 style="font-size:22px;margin:0">마을지기에게 편지 쓰기</h1><button class="gbtn" id="ibClose">닫기</button></div>
     <p class="soft" style="margin-top:8px">고민 빌리지에 바라는 점, 이런 기능을 넣어주세요 같은 요청, 하고 싶은 말을 남겨주세요.</p>
-    <div class="row" id="ibKind" style="gap:6px;margin:8px 0"><button class="chip on" data-k="요청">요청</button><button class="chip" data-k="편지">편지</button><button class="chip" data-k="불편한 점">불편한 점</button></div>
-    <textarea id="ibText" rows="5" maxlength="1000" placeholder="예) 바닷가에 그네가 있으면 좋겠어요"></textarea>
+    <div class="row" id="ibKind" style="gap:6px;margin:8px 0"><button class="chip on" data-k="요청">요청</button><button class="chip" data-k="편지">편지</button><button class="chip" data-k="불편한 점">불편한 점</button><button class="chip" data-k="고민">🎙️ 고민 들어주세요</button></div>
+    <div id="ibRadio" style="display:none;background:#f3ede2;border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:13px;line-height:1.6">
+      <b>🎙️ 고민 들어주세요</b><br>고독하고 예민한 사람의 고민을 들려주세요. 마을지기가 천천히 읽고, 나중에 <b>고민 라디오</b>에서 함께 생각해 볼 수도 있어요.
+      <div style="margin-top:8px">라디오에서 소개해도 될까요?</div>
+      <label style="display:flex;gap:6px;align-items:center;margin-top:4px"><input type="radio" name="ibRok" value="0" checked> 소개하지 말고 마을지기만 읽어 주세요</label>
+      <label style="display:flex;gap:6px;align-items:center;margin-top:2px"><input type="radio" name="ibRok" value="1"> 라디오에서 소개해도 괜찮아요</label>
+      <div id="ibRnameRow" style="display:none;margin-top:6px"><input id="ibRname" maxlength="20" placeholder="라디오에서 불릴 이름 (비워 두면 '익명의 이웃')" style="width:100%"></div>
+      <div class="note" style="margin-top:6px">실명, 연락처, 다니는 곳처럼 나를 알아볼 수 있는 내용은 적지 않는 게 좋아요.<br>지금 많이 힘들고 위험하다고 느껴진다면 혼자 견디지 말고 <b>109</b>(자살예방상담전화, 24시간)나 가까운 사람에게 바로 연락해 주세요.</div>
+    </div>
+    <textarea id="ibText" rows="5" maxlength="2000" placeholder="예) 바닷가에 그네가 있으면 좋겠어요"></textarea>
     <div class="row" style="margin-top:8px"><button class="pbtn" id="ibSend">보내기</button><span class="note" id="ibMsg"></span></div>
     ${NET.fb&&OWNER_EMAIL?`<p class="note" style="margin-top:10px;text-align:right"><a href="#" id="ibOwner" style="color:var(--soft)">마을지기 로그인</a></p>`:''}
-    ${sent.length?`<h3 style="font-size:13px;color:var(--soft);margin-top:16px">내가 보낸 편지</h3>${sent.slice(0,10).map(m=>`<div class="entry"><small>${esc(m.d)} · ${esc(m.kind)}</small>${esc(m.text)}</div>`).join('')}`:''}`;
+    ${sent.length?`<h3 style="font-size:13px;color:var(--soft);margin-top:16px">내가 보낸 편지</h3>${sent.slice(0,10).map(m=>`<div class="entry"><small>${esc(m.d)} · ${m.kind==='고민'?'🎙️ 고민'+(m.radio&&m.radio.ok?' · 라디오 소개 OK':''):esc(m.kind)}</small>${esc(m.text)}</div>`).join('')}`:''}`;
   $('#ibClose').onclick=()=>$('#inbox').style.display='none';
   const ow=$('#ibOwner'); if(ow) ow.onclick=(e)=>{e.preventDefault();ownerSignIn();};
-  let kind='요청'; box.querySelectorAll('#ibKind [data-k]').forEach(b=>b.onclick=()=>{kind=b.dataset.k;box.querySelectorAll('#ibKind [data-k]').forEach(x=>x.classList.toggle('on',x===b));});
-  $('#ibSend').onclick=async()=>{const v=$('#ibText').value.trim(); if(!v) return; const m={d:dayKey(),kind,text:v,ts:Date.now()}; const btn=$('#ibSend'); btn.disabled=true;
+  let kind='요청'; box.querySelectorAll('#ibKind [data-k]').forEach(b=>b.onclick=()=>{kind=b.dataset.k;box.querySelectorAll('#ibKind [data-k]').forEach(x=>x.classList.toggle('on',x===b));
+    const g=kind==='고민';$('#ibRadio').style.display=g?'block':'none';$('#ibText').rows=g?8:5;$('#ibText').placeholder=g?'요즘 마음에 걸려 있는 일, 누구에게도 말하지 못한 이야기를 편하게 적어 주세요.':'예) 바닷가에 그네가 있으면 좋겠어요';});
+  box.querySelectorAll('input[name=ibRok]').forEach(r=>r.onchange=()=>{$('#ibRnameRow').style.display=box.querySelector('input[name=ibRok]:checked').value==='1'?'block':'none';});
+  $('#ibSend').onclick=async()=>{const v=$('#ibText').value.trim(); if(!v) return; const m={d:dayKey(),kind,text:v,ts:Date.now()}; if(kind==='고민'){const ok=box.querySelector('input[name=ibRok]:checked').value==='1';m.radio={ok,name:ok?($('#ibRname').value.trim().slice(0,20)||'익명의 이웃'):''};} const btn=$('#ibSend'); btn.disabled=true;
     let ok=false;
     if(NET.db&&NET.uid){ try{ const ref=NET.db.doc('inbox/'+NET.uid); const s=await ref.get(); const items=(s.exists&&s.data().items)||[]; items.unshift(m); await (NET.fb?ref.set({nick:myNick||'',items:items.slice(0,50)},{merge:true}):ref.set({nick:myNick||'',items:items.slice(0,50)})); ok=true; }catch(e){ ok=false; } }
     btn.disabled=false;
-    if(ok){ const l=store.get('yeoun-sent',[]); l.unshift(m); store.set('yeoun-sent',l.slice(0,30)); logDay('편지',`마을지기에게 ${kind}을(를) 보냈어요`); renderInbox(); setTimeout(()=>{const e=$('#ibMsg');if(e)e.textContent='';},100); $('#ibMsg')&&($('#ibMsg').textContent='보냈어요. 고마워요.'); }
+    if(ok){ const l=store.get('yeoun-sent',[]); l.unshift(m); store.set('yeoun-sent',l.slice(0,30)); logDay('편지',kind==='고민'?'마을지기에게 고민을 들려줬어요':`마을지기에게 ${kind}을(를) 보냈어요`); renderInbox(); setTimeout(()=>{const e=$('#ibMsg');if(e)e.textContent='';},100); $('#ibMsg')&&($('#ibMsg').textContent='보냈어요. 고마워요.'); }
     else { $('#ibMsg').textContent='지금 이 화면에서는 편지를 보낼 수 없어요. 마을지기가 초대한 사람만 보낼 수 있어요.'; }
   };
 }
