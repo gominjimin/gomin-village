@@ -234,7 +234,7 @@
    GoatCounter 사이트 코드를 아래 따옴표 안에 넣으면 켜져요. 예: 'goimin-village' */
 const GC_CODE='';
 /* 새 버전 자동 반영: 깃허브 주소에서 예전 버전이 남아 있으면 새로 불러와요 */
-const APP_VER='2026-12-05-0255';
+const APP_VER='2026-12-05-0300';
 (function(){if(!/github\.io$/.test(location.hostname))return;
   const check=()=>fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(tx=>{const m=tx.match(/const APP_VER='([^']+)'/);if(!m||m[1]===APP_VER)return;
     const k='yeoun-reloaded-'+m[1];try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');}catch(e){}
@@ -1945,8 +1945,8 @@ function startSand(){
     start(){seatOut(28,-15.6,Math.PI,'sit');
       const cv=document.createElement('canvas');cv.width=512;cv.height=512;this.cv=cv;const c=cv.getContext('2d');this.resetSand();
       this.tex=new THREE.CanvasTexture(cv);const pl=M3(new THREE.PlaneGeometry(5.5,5.5),new THREE.MeshStandardMaterial({map:this.tex,roughness:1}),28,y0+0.01,-18);pl.rotation.x=-Math.PI/2;tmpAdd(pl);
-      this.hand=tmpAdd(makeFPHand(false,1));this.hand.position.set(28,y0+0.1,-16.5);this.hand.scale.setScalar(2.2);
-      outCam([28,y0+2.4,-14.9],[28,y0,-17.6],true);
+      this.hand=tmpAdd(makeFPHand(false,1));this.hand.position.set(28,y0+0.1,-16.5);this.hand.scale.setScalar(1.4);
+      if(innerWidth<760)outCam([28,y0+6.4,-13.2],[28,y0,-18.6],true);else outCam([28,y0+3.4,-14.3],[28,y0,-17.9],true);
       showBar(`<canvas class="pad" id="pc" width="512" height="512" style="height:140px;width:140px;margin:0 auto;display:block;background:#ecdcb6"></canvas>
         <div id="tc" style="margin:6px 0">손가락으로 모래에 선을 그어요. 사각사각 소리와 손끝의 감촉을 느껴요.</div>
         <div class="row" style="justify-content:center"><button class="gbtn" id="sRake">갈퀴로 고르기</button><button class="gbtn" id="sShell">조개껍데기 놓기</button>${barTools()}</div>`);
@@ -1955,7 +1955,8 @@ function startSand(){
       const stroke=(a,b)=>{[c,px].forEach(x=>{x.lineCap='round';x.strokeStyle='rgba(150,120,80,0.38)';x.lineWidth=18;x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke();x.strokeStyle='rgba(255,248,230,0.5)';x.lineWidth=5;x.beginPath();x.moveTo(a[0]-7,a[1]-7);x.lineTo(b[0]-7,b[1]-7);x.stroke();});this.tex.needsUpdate=true;this.drawT=t;this.hp=b;sandDrawSound(true);if(!this.logged){this.logged=1;logDay('모래놀이','모래에 손가락으로 길을 그렸어요');}};
       pc.onpointerdown=e=>{pc.setPointerCapture(e.pointerId);last=pt(e);};pc.onpointermove=e=>{if(!last)return;const p=pt(e);stroke(last,p);last=p;};pc.onpointerup=pc.onpointercancel=()=>{last=null;sandDrawSound(false);};
       $('#sRake').onclick=()=>{this.resetSand();px.drawImage(this.cv,0,0);this.tex.needsUpdate=true;sandDrawSound(true);setTimeout(()=>sandDrawSound(false),700);};
-      $('#sShell').onclick=()=>{const sh=makeShell();sh.scale.setScalar(1.6);sh.position.set(28-2.2+Math.random()*4.4,y0+0.02,-18-2.2+Math.random()*3.6);sh.rotation.y=Math.random()*6;tmpAdd(sh);sfxRustle();$('#tc').textContent=`조개껍데기를 모래 위에 살며시 놓아요. ${({scallop:'부채꼴 결을 손끝으로 따라가 봐요.',clam:'둥근 테두리의 매끈함을 느껴요.',conch:'돌돌 말린 소라의 나선을 쓸어봐요.'})[sh.userData.kind]}`;};
+      $('#sShell').onclick=()=>{const sh=makeShell();sh.scale.setScalar(3.2);const u=0.3+Math.random()*0.4,v=0.35+Math.random()*0.35;sh.position.set(28-2.75+u*5.5,y0+0.04,-18-2.75+v*5.5);sh.rotation.y=Math.random()*6;tmpAdd(sh);this.hp=[u*512,v*512];this.drawT=t;
+        [c,px].forEach(x=>{x.save();x.translate(u*512,v*512);x.rotate(Math.random()*6);x.fillStyle='rgba(120,95,60,0.30)';x.beginPath();x.ellipse(4,5,26,20,0,0,Math.PI*2);x.fill();x.fillStyle='#f4e6d3';x.beginPath();x.moveTo(0,-20);x.arc(0,0,22,-Math.PI*0.9,-Math.PI*0.1);x.closePath();x.fill();x.beginPath();x.ellipse(0,0,22,17,0,0,Math.PI*2);x.fill();x.strokeStyle='rgba(170,120,90,0.6)';x.lineWidth=2;for(let k=-3;k<=3;k++){x.beginPath();x.moveTo(0,14);x.lineTo(k*6,-14);x.stroke();}x.restore();});this.tex.needsUpdate=true;sfxRustle();$('#tc').textContent=`조개껍데기를 모래 위에 살며시 놓아요. ${({scallop:'부채꼴 결을 손끝으로 따라가 봐요.',clam:'둥근 테두리의 매끈함을 느껴요.',conch:'돌돌 말린 소라의 나선을 쓸어봐요.'})[sh.userData.kind]}`;};
       wireTools();},
     resetSand(){const c=this.cv.getContext('2d');c.fillStyle='#efe1bf';c.fillRect(0,0,512,512);const id=c.getImageData(0,0,512,512);for(let i=0;i<id.data.length;i+=4){const n=(Math.random()-0.5)*24;id.data[i]+=n;id.data[i+1]+=n;id.data[i+2]+=n*0.8;}c.putImageData(id,0,0);},
     update(){const d=(t-this.drawT)<0.4;if(this.hp){const u=this.hp[0]/512,v=this.hp[1]/512;this.hand.position.lerp(new THREE.Vector3(28-2.75+u*5.5+0.05,y0+(d?0.06:0.25),-18-2.75+v*5.5+0.12),0.3);}},
@@ -3379,7 +3380,7 @@ function bfSync(){const bar=$('#teaBar');const h=$('#bfHead');if(!h)return;bar.c
   src.forEach(x=>{const c=document.createElement('button');c.className=x.classList.contains('pbtn')?'pbtn':'gbtn';c.textContent=x.textContent;c.disabled=x.disabled;c.onclick=(e)=>{e.stopPropagation();x.click();setTimeout(()=>{h.dataset.sig='';bfSync();},60);};pr.appendChild(c);});}
 function applyFold(){const bar=$('#teaBar');if(!sessionOn()||bar.style.display==='none'){bar.classList.remove('fold2');const h=$('#bfHead');if(h)h.remove();return;}
   /* 일기·그림 설명처럼 글을 쓰는 칸이 있으면 접지 않아요 */
-  const writing=!!bar.querySelector('textarea'); bar.classList.toggle('writing',writing);
+  const writing=!!bar.querySelector('textarea,canvas.pad'); bar.classList.toggle('writing',writing);
   if(barFold&&writing) barFold=false;
   if(!$('#bfHead')){const h=document.createElement('div');h.id='bfHead';h.innerHTML='<div id="bfCap"></div><span id="bfPrim"></span><button class="gbtn" id="bfBtn"></button>';bar.insertBefore(h,bar.firstChild);
     $('#bfBtn').onclick=(e)=>{e.stopPropagation();barFold=!barFold;bfSync();};}
