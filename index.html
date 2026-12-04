@@ -1073,9 +1073,21 @@ function initAudio(){
     audio.music=ctx.createGain(); audio.music.gain.value=0; audio.music.connect(audio.master);
   }catch(e){ audio.ctx=null; }
 }
+/* 아이폰: 무음 스위치가 켜져 있어도 소리가 나도록 '재생' 모드로 전환 */
+function silentWav(){const n=4000,b=new Uint8Array(44+n),v=new DataView(b.buffer);const w=(o,t)=>{for(let i=0;i<t.length;i++)b[o+i]=t.charCodeAt(i);};
+  w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);b.fill(128,44);
+  let str='';b.forEach(x=>str+=String.fromCharCode(x));return 'data:audio/wav;base64,'+btoa(str);}
+function unlockAudio(){
+  try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}
+  try{if(!window.__silentEl){const a=document.createElement('audio');a.src=silentWav();a.loop=true;a.setAttribute('playsinline','');a.setAttribute('x-webkit-airplay','deny');window.__silentEl=a;}
+    const el=window.__silentEl;if(el.paused){const pr=el.play();if(pr&&pr.catch)pr.catch(()=>{});}}catch(e){}
+  try{if(audio.ctx&&audio.ctx.state!=='running')audio.ctx.resume();}catch(e){}
+}
+['touchend','pointerdown','click','keydown'].forEach(ev=>document.addEventListener(ev,()=>{if(audio.on)unlockAudio();},{passive:true}));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&audio.on)unlockAudio();});
 function setSound(on){
-  initAudio(); if(!audio.ctx) { $('#bSound').textContent='소리 불가'; return; }
-  audio.on=on; try{audio.ctx.resume();}catch(e){}
+  initAudio(); if(on) unlockAudio(); if(!audio.ctx) { $('#bSound').textContent='소리 불가'; return; }
+  audio.on=on; try{audio.ctx.resume();}catch(e){} if(!on&&window.__silentEl){try{window.__silentEl.pause();}catch(e){}}
   audio.master.gain.setTargetAtTime(on?0.6:0,audio.ctx.currentTime,0.6);
   $('#bSound').textContent=on?'소리 끄기':'소리 켜기'; $('#bSound').classList.toggle('on',on);
 }
@@ -3546,7 +3558,7 @@ function saveVessel(form,how){const hd=how&&how.startsWith('손');const map={cup
   const l=getDishes();l.unshift({type,name,how,d:dayKey()});store.set('yeoun-dishes',l.slice(0,30));return name;}
 function startCraftMode(mode,FORM){FORM=FORM||'cup';const FNAME={cup:'찻잔',bowl:'사발',plate:'접시',vase:'화병',shelld:'조개 접시'}[FORM];
   const hand=mode==='hand';
-  const WX=hand?3.5:-5.5,WZ=hand?-0.85:2.0,WY=hand?0.9:0.64;
+  const WX=hand?3.5:-5.5,WZ=hand?-0.42:2.0,WY=hand?0.9:0.64;
   const STAGES=hand?[
     {k:'knead',name:'점토 반죽하기',shape:'lump',spd:0,cue:'점토를 두 손바닥으로 꾹꾹 눌러 반죽해요. 차갑던 흙이 내 손의 온기로 조금씩 부드러워져요.'},
     {k:'ball',name:'공처럼 굴리기',shape:'dome',spd:0,cue:'두 손바닥 사이에서 점토를 동그랗게 굴려요. 손바닥에 닿는 둥근 면이 점점 매끄러워져요.'},
@@ -3570,7 +3582,7 @@ function startCraftMode(mode,FORM){FORM=FORM||'cup';const FNAME={cup:'찻잔',bo
       this.pot=new THREE.Group();this.pot.position.set(WX,WY+0.04,WZ);tmpAdd(this.pot);this.rebuild();
       this.shells=new THREE.Group();this.pot.add(this.shells);
       this.hR=tmpAdd(makeFPHand(false,1));this.hL=tmpAdd(makeFPHand(false,-1));
-      camTo(hand?[WX+0.05,1.55,WZ+0.6]:[WX+0.05,1.28,WZ+0.62],[WX,WY+0.12,WZ]);
+      camTo(hand?(innerWidth<760?[WX+0.05,1.62,WZ+0.92]:[WX+0.05,1.5,WZ+0.72]):[WX+0.05,1.28,WZ+0.62],[WX,WY+0.12,WZ]);
       this.hum=null; this.next();},
     rebuild(){if(this.mesh){this.pot.remove(this.mesh);this.mesh.geometry.dispose();}this.mesh=new THREE.Mesh(new THREE.LatheGeometry(this.cur.map(p=>new THREE.Vector2(p[0],p[1])),40),this.mat);this.pot.add(this.mesh);},
     morph(shape){this.from=this.cur.map(p=>p.slice());this.to=POT[shape];this.tw=0;},
