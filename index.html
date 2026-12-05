@@ -234,7 +234,7 @@
    GoatCounter 사이트 코드를 아래 따옴표 안에 넣으면 켜져요. 예: 'goimin-village' */
 const GC_CODE='';
 /* 새 버전 자동 반영: 깃허브 주소에서 예전 버전이 남아 있으면 새로 불러와요 */
-const APP_VER='2026-12-05-1105';
+const APP_VER='2026-12-05-1140';
 (function(){if(!/github\.io$/.test(location.hostname))return;
   const check=()=>fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(tx=>{const m=tx.match(/const APP_VER='([^']+)'/);if(!m||m[1]===APP_VER)return;
     const k='yeoun-reloaded-'+m[1];try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');}catch(e){}
@@ -1380,7 +1380,7 @@ function placeName(loc,x,z){if(loc&&loc!=='out'){const zz=ZONES.find(q=>q.id===l
 function renderPeople(){const me_={n:myNick||'나',loc:myLoc(),x:player.x,z:player.z};const rows=[`<div class="entry"><b>🙂 ${esc(me_.n)}</b> <span class="note">(나)</span><br><span class="note">${esc(placeName(interior?interior.zone.id:'out',player.x,player.z))}</span></div>`];
   for(const e of NET.peers.values()){const pr=e.pr||{};rows.push(`<div class="entry"><b>🌿 ${esc((pr.n||'이웃').slice(0,12))}</b>${e.guest?' <span class="note">(손님)</span>':''}<br><span class="note">${esc(placeName(pr.loc,pr.x||0,pr.z||0))}</span></div>`);}
   $('#pmBody').innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">지금 마을에 있는 사람 ${NET.peers.size+1}명</h2><button class="gbtn" id="pmClose">닫기</button></div>
-    ${VIS.unique!=null?`<div class="entry" style="background:#f3ede2"><b>지금까지 다녀간 사람 ${VIS.unique}명</b><br><span class="note">${VIS.src==='gc'?'이 마을 주소로 들어온 방문자 수예요.':`${VIS.today!=null?`오늘 ${VIS.today}명 · `:''}누적 방문 ${VIS.total}회 (30분 넘게 지나 다시 오면 1회 더 세어요)`}</span></div>`:''}${NET.full?'<div class="entry" style="background:#f7efe0"><b>지금은 이웃과 이어지지 않았어요</b><br><span class="note">마을이 붐비거나 연결이 약할 수 있어요. 활동과 기록은 그대로 되고, 이어지면 저절로 이웃이 보여요.</span></div>':''}<p class="note">이 마을 링크를 함께 연 사람들이 실시간으로 보여요. 이름과 있는 곳만 보이고, 다른 정보는 보이지 않아요.</p>${rows.join('')}`;$('#pmClose').onclick=()=>$('#peopleM').style.display='none';}
+    ${VIS.unique!=null?`<div class="entry" style="background:#f3ede2"><b>지금까지 다녀간 사람 ${VIS.unique}명${VIS.today!=null?` · 오늘 ${VIS.today}명`:''}</b>${NET.isOwner&&VIS.total!=null?`<br><span class="note">누적 방문 ${VIS.total}회 (같은 사람이 30분 넘게 지나 다시 오면 1회 더 세어요) · 지민쌤에게만 보여요</span>`:''}</div>`:''}${NET.full?'<div class="entry" style="background:#f7efe0"><b>지금은 이웃과 이어지지 않았어요</b><br><span class="note">마을이 붐비거나 연결이 약할 수 있어요. 활동과 기록은 그대로 되고, 이어지면 저절로 이웃이 보여요.</span></div>':''}<p class="note">이 마을 링크를 함께 연 사람들이 실시간으로 보여요. 이름과 있는 곳만 보이고, 다른 정보는 보이지 않아요.</p>${rows.join('')}`;$('#pmClose').onclick=()=>$('#peopleM').style.display='none';}
 function netUpdate(dt){
   if(!NET.room){ if(me.userData.bubble&&t-me.userData.bubbleT>9) setBubble(me,null); return; }
   pushPresence(false);
