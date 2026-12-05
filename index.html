@@ -53,7 +53,11 @@
   #pipCap small{display:block;font-weight:400;font-size:12px;line-height:1.4;margin-top:2px;color:#5a5650}
   @media (max-width:760px){#pipCap{font-size:13px;padding:4px 6px}#pipCap small{font-size:10.5px}}
   #pipLbl span{position:absolute;left:8px;top:6px;background:rgba(58,56,51,.75);color:#f7f2e8;font-size:11.5px;padding:2px 8px;border-radius:10px}
-  body.busy #tools .tbtn:not(#bSound){display:none!important}
+  body.busy #tools .tbtn:not(#bSound):not(#bPhoto){display:none!important}
+  body.busy #bPhoto .pl{display:none}
+  #snapFlash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:80;transition:opacity .45s}
+  #snapM img{width:100%;max-height:50vh;object-fit:contain;background:#efe8dc;border-radius:12px;display:block;margin:10px 0 12px;box-shadow:0 4px 18px rgba(0,0,0,.12)}
+  @media (max-width:560px){#bPhoto .pl{display:none}}
   body.busy #brand span{display:none}
   body.busy #roomTag{opacity:.75}
   #teaBar.corner.writing{max-height:52vh!important}
@@ -195,8 +199,11 @@
   <button class="tbtn" id="bMap">공간 지도</button>
   <button class="tbtn" id="bRules">약속</button>
   <button class="tbtn" id="bNight">저녁으로</button>
+  <button class="tbtn" id="bPhoto" title="이 순간 사진 찍기">📷<span class="pl"> 이 순간</span></button>
   <button class="tbtn" id="bSound">소리 켜기</button>
 </div>
+<div id="snapFlash"></div>
+<div id="snapM" class="ovl" style="z-index:75"><div class="card" id="snapBody" style="max-width:520px"></div></div>
 
 <div id="roomTag"><span id="roomName"></span></div>
 <div id="prompt"><div><div class="pn" id="pName"></div><div class="ps" id="pSub"></div></div><button id="pGo">들어가기</button></div>
@@ -234,7 +241,7 @@
    GoatCounter 사이트 코드를 아래 따옴표 안에 넣으면 켜져요. 예: 'goimin-village' */
 const GC_CODE='';
 /* 새 버전 자동 반영: 깃허브 주소에서 예전 버전이 남아 있으면 새로 불러와요 */
-const APP_VER='2026-12-05-1140';
+const APP_VER='2026-12-05-1205';
 (function(){if(!/github\.io$/.test(location.hostname))return;
   const check=()=>fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(tx=>{const m=tx.match(/const APP_VER='([^']+)'/);if(!m||m[1]===APP_VER)return;
     const k='yeoun-reloaded-'+m[1];try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');}catch(e){}
@@ -1147,6 +1154,52 @@ function stopMusic(){
 /* ---------------- 낮/밤 ---------------- */
 function setNight(v){night=v;$('#bNight').textContent=v?'낮으로':'저녁으로';$('#bNight').classList.toggle('on',v);}
 $('#bNight').onclick=()=>setNight(!night);
+/* ---------------- 이 순간 사진 찍기 ---------------- */
+function snapWho(){const loc=myLoc();const names=[myNick||'나'];
+  for(const e of NET.peers.values()){const pr=e.pr||{};if((pr.loc||'out')!==loc)continue;if(loc==='out'&&Math.hypot((+pr.x||0)-player.x,(+pr.z||0)-player.z)>16)continue;names.push((pr.n||'이웃').slice(0,12));}
+  return names;}
+function snapMoment(){
+  try{renderer.render(interior?interior.scene:scene,camera);}catch(e){}
+  const src=renderer.domElement;let W=src.width,H=src.height;if(!W||!H)return;
+  const k=Math.min(1,2000/W);W=Math.round(W*k);H=Math.round(H*k);
+  const narrow=W/H<1.15;
+  const strip=narrow?Math.max(150,Math.round(W*0.36)):Math.max(110,Math.round(H*0.13));
+  const c=document.createElement('canvas');c.width=W;c.height=H+strip;const g=c.getContext('2d');
+  g.fillStyle='#f6f1e8';g.fillRect(0,0,W,H+strip);
+  try{g.drawImage(src,0,0,W,H);}catch(e){}
+  const d=new Date();const days='일월화수목금토';const hh=d.getHours();
+  const when=`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')} ${days[d.getDay()]} · ${hh<12?'오전':'오후'} ${(hh%12)||12}:${String(d.getMinutes()).padStart(2,'0')}`;
+  const place=placeName(interior?interior.zone.id:'out',player.x,player.z);
+  const who=snapWho();let whoTx=who.length>1?`함께: ${who.slice(0,6).join(', ')}${who.length>6?` 외 ${who.length-6}명`:''}`:`${who[0]}의 한 순간`;
+  const fit=(tx,mw)=>{while(g.measureText(tx).width>mw&&tx.length>6)tx=tx.slice(0,-2)+'…';return tx;};
+  g.textBaseline='alphabetic';
+  if(narrow){const u=strip/7.2,pad=Math.round(W*0.06),fs=Math.round(u*1.35),fs2=Math.round(u*0.88);
+    g.fillStyle='#3a3430';g.font=`700 ${fs}px "Gowun Batang",serif`;g.fillText(fit(`고민 빌리지 · ${place}`,W-pad*2),pad,H+u*2);
+    g.fillStyle='#6b625a';g.font=`${fs2}px "Noto Sans KR",sans-serif`;g.fillText(when,pad,H+u*3.6);g.fillText(fit(whoTx,W-pad*2),pad,H+u*4.9);
+    g.fillStyle='#9a8f84';g.font=`${Math.round(fs2*0.9)}px "Noto Sans KR",sans-serif`;g.fillText('고독하고 예민한 사람들이 쉬어가는 마을',pad,H+u*6.3);}
+  else{const pad=Math.round(strip*0.24),fs=Math.round(strip*0.24),fs2=Math.round(strip*0.15);
+    g.fillStyle='#3a3430';g.font=`700 ${fs}px "Gowun Batang",serif`;g.fillText(fit(`고민 빌리지 · ${place}`,W*0.6),pad,H+pad+fs*0.85);
+    g.fillStyle='#6b625a';g.font=`${fs2}px "Noto Sans KR",sans-serif`;g.fillText(fit(whoTx,W*0.58),pad,H+strip-pad);
+    g.textAlign='right';g.fillText(when,W-pad,H+pad+fs*0.8);g.fillStyle='#9a8f84';g.fillText('고독하고 예민한 사람들이 쉬어가는 마을',W-pad,H+strip-pad);g.textAlign='left';}
+  const fl=$('#snapFlash');fl.style.transition='none';fl.style.opacity=.85;requestAnimationFrame(()=>{fl.style.transition='opacity .45s';fl.style.opacity=0;});
+  const fname=`고민빌리지_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}_${String(hh).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.png`;
+  $('#snapBody').innerHTML='<p class="soft" style="margin:6px 0">사진을 만드는 중…</p>';$('#snapM').style.display='flex';
+  c.toBlob(blob=>{if(!blob){$('#snapM').style.display='none';toast('사진을 만들지 못했어요. 다시 한 번 눌러 주세요.');return;}
+    const url=URL.createObjectURL(blob);const file=new File([blob],fname,{type:'image/png'});
+    const canShare=!!(navigator.canShare&&navigator.canShare({files:[file]}));
+    const mob=matchMedia('(pointer:coarse)').matches;
+    $('#snapBody').innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0" class="serif">이 순간을 찍었어요</h2><button class="gbtn" id="snClose">닫기</button></div>
+      <img src="${url}" alt="고민 빌리지 사진">
+      <div class="row" style="gap:8px;flex-wrap:wrap">${canShare?`<button class="pbtn" id="snShare">${mob?'사진첩에 저장 · 공유':'공유하기'}</button>`:''}<a class="${canShare?'gbtn':'pbtn'}" id="snSave" href="${url}" download="${fname}" style="text-decoration:none;display:inline-block">사진 파일로 저장</a></div>
+      <p class="note" style="margin-top:10px">${mob?(canShare?"폰에서는 '사진첩에 저장 · 공유'를 누른 뒤 '이미지 저장'을 고르면 사진첩에 들어가요. 함께 온 사람에게 바로 보내도 좋아요.":'사진을 길게 누르면 사진첩에 저장할 수 있어요.'):'사진 파일로 저장하면 다운로드 폴더에 들어가요.'}</p>`;
+    $('#snapM').style.display='flex';
+    $('#snClose').onclick=()=>{$('#snapM').style.display='none';setTimeout(()=>URL.revokeObjectURL(url),1000);};
+    if(canShare)$('#snShare').onclick=()=>navigator.share({files:[file],title:'고민 빌리지'}).catch(()=>{});
+    try{logDay('사진',`${place}에서 이 순간을 찍었어요${who.length>1?` (${who.slice(1,6).join(', ')}와 함께)`:''}`);}catch(e){}
+  },'image/png');
+}
+$('#bPhoto').onclick=snapMoment;
+
 
 /* ---------------- 패널 ---------------- */
 const panel=$('#panel'), inner=$('#panelInner');
