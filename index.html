@@ -234,7 +234,7 @@
    GoatCounter 사이트 코드를 아래 따옴표 안에 넣으면 켜져요. 예: 'goimin-village' */
 const GC_CODE='';
 /* 새 버전 자동 반영: 깃허브 주소에서 예전 버전이 남아 있으면 새로 불러와요 */
-const APP_VER='2026-12-05-0320';
+const APP_VER='2026-12-05-1100';
 (function(){if(!/github\.io$/.test(location.hostname))return;
   const check=()=>fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(tx=>{const m=tx.match(/const APP_VER='([^']+)'/);if(!m||m[1]===APP_VER)return;
     const k='yeoun-reloaded-'+m[1];try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');}catch(e){}
@@ -1375,12 +1375,12 @@ function peerChange(change){
   for(const [k,e] of NET.peers){ if(!seen.has(k)){ if(e.holder.parent) e.holder.parent.remove(e.holder); NET.peers.delete(k);} }
   updatePeopleCount();
 }
-function updatePeopleCount(){const n=NET.peers.size;const el=$('#bPeople');if(!el)return;el.style.display=(NET.room||VIS.unique!=null)?'inline-block':'none';el.innerHTML=`<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#5fb36a;margin-right:5px;vertical-align:1px"></span>마을에 ${n+1}명${VIS.unique!=null?` · 다녀간 사람 ${VIS.unique}명`:''}`;if($('#peopleM')&&$('#peopleM').style.display==='flex')renderPeople();}
+function updatePeopleCount(){const n=NET.peers.size;const el=$('#bPeople');if(!el)return;el.style.display=(NET.room||VIS.unique!=null)?'inline-block':'none';el.innerHTML=NET.full?`<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#c9b48a;margin-right:5px;vertical-align:1px"></span>혼자 산책 중${VIS.unique!=null?` · 다녀간 사람 ${VIS.unique}명`:''}`:`<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#5fb36a;margin-right:5px;vertical-align:1px"></span>마을에 ${n+1}명${VIS.unique!=null?` · 다녀간 사람 ${VIS.unique}명`:''}`;if($('#peopleM')&&$('#peopleM').style.display==='flex')renderPeople();}
 function placeName(loc,x,z){if(loc&&loc!=='out'){const zz=ZONES.find(q=>q.id===loc);if(zz)return zz.name.split(' · ')[0]+' 안';}let best=null,bd=1e9;ZONES.forEach(q=>{const d=Math.hypot(q.pos[0]-x,q.pos[1]-z);if(d<bd){bd=d;best=q;}});return best&&bd<12?best.name.split(' · ')[0]+' 근처':'마을 길';}
 function renderPeople(){const me_={n:myNick||'나',loc:myLoc(),x:player.x,z:player.z};const rows=[`<div class="entry"><b>🙂 ${esc(me_.n)}</b> <span class="note">(나)</span><br><span class="note">${esc(placeName(interior?interior.zone.id:'out',player.x,player.z))}</span></div>`];
   for(const e of NET.peers.values()){const pr=e.pr||{};rows.push(`<div class="entry"><b>🌿 ${esc((pr.n||'이웃').slice(0,12))}</b>${e.guest?' <span class="note">(손님)</span>':''}<br><span class="note">${esc(placeName(pr.loc,pr.x||0,pr.z||0))}</span></div>`);}
   $('#pmBody').innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">지금 마을에 있는 사람 ${NET.peers.size+1}명</h2><button class="gbtn" id="pmClose">닫기</button></div>
-    ${VIS.unique!=null?`<div class="entry" style="background:#f3ede2"><b>지금까지 다녀간 사람 ${VIS.unique}명</b><br><span class="note">${VIS.src==='gc'?'이 마을 주소로 들어온 방문자 수예요.':`오늘 ${VIS.today}명 · 누적 방문 ${VIS.total}회 (30분 넘게 지나 다시 오면 1회 더 세어요)`}</span></div>`:''}<p class="note">이 마을 링크를 함께 연 사람들이 실시간으로 보여요. 이름과 있는 곳만 보이고, 다른 정보는 보이지 않아요.</p>${rows.join('')}`;$('#pmClose').onclick=()=>$('#peopleM').style.display='none';}
+    ${VIS.unique!=null?`<div class="entry" style="background:#f3ede2"><b>지금까지 다녀간 사람 ${VIS.unique}명</b><br><span class="note">${VIS.src==='gc'?'이 마을 주소로 들어온 방문자 수예요.':`${VIS.today!=null?`오늘 ${VIS.today}명 · `:''}누적 방문 ${VIS.total}회 (30분 넘게 지나 다시 오면 1회 더 세어요)`}</span></div>`:''}${NET.full?'<div class="entry" style="background:#f7efe0"><b>지금은 혼자 산책 모드예요</b><br><span class="note">마을에 사람이 많아 잠시 이웃과 이어지지 않았어요. 활동과 기록은 그대로 되고, 자리가 나면 저절로 이웃이 보여요.</span></div>':''}<p class="note">이 마을 링크를 함께 연 사람들이 실시간으로 보여요. 이름과 있는 곳만 보이고, 다른 정보는 보이지 않아요.</p>${rows.join('')}`;$('#pmClose').onclick=()=>$('#peopleM').style.display='none';}
 function netUpdate(dt){
   if(!NET.room){ if(me.userData.bubble&&t-me.userData.bubbleT>9) setBubble(me,null); return; }
   pushPresence(false);
@@ -1416,7 +1416,7 @@ function netUpdate(dt){
 function renderChatLog(){
   const el=$('#chatLog'); if(!el) return; const loc=myLoc();
   const list=NET.heard.filter(h=>h.loc===loc).slice(-30);
-  el.innerHTML=list.length?list.map(h=>`<div class="cl${h.me?' me':''}"><b>${esc(h.who)}</b> ${esc(h.text)} <small>${esc(h.tm)}</small></div>`).join(''):`<div class="note">${NET.room?'여기서 나눈 말이 이곳에 보여요.':'다른 사람과 이어지지 않았어요. 혼잣말도 말풍선으로 보여요.'}</div>`;
+  el.innerHTML=list.length?list.map(h=>`<div class="cl${h.me?' me':''}"><b>${esc(h.who)}</b> ${esc(h.text)} <small>${esc(h.tm)}</small></div>`).join(''):`<div class="note">${NET.full?'지금은 마을이 붐벼서 이웃과 이어지지 않았어요. 혼잣말은 말풍선으로 보여요.':NET.room?'여기서 나눈 말이 이곳에 보여요.':'다른 사람과 이어지지 않았어요. 혼잣말도 말풍선으로 보여요.'}</div>`;
   el.scrollTop=el.scrollHeight;
 }
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
@@ -1431,11 +1431,20 @@ async function initFirebase(){
   NET.fb=true; setAuthInfo(u);
   try{NET.db=firebase.firestore();cloudOn=true;}catch(e){}
   recordVisit(); if(NET.linked) scheduleBackup();
-  try{const rdb=firebase.database();const myRef=rdb.ref('presence/'+u.uid);myRef.onDisconnect().remove();
+  try{const rdb=firebase.database();const myRef=rdb.ref('presence/'+u.uid);
     NET.room={presence(st){return myRef.set(Object.assign(JSON.parse(JSON.stringify(st)),{ts:firebase.database.ServerValue.TIMESTAMP}));}};
+    rdb.ref('.info/connected').on('value',s=>{const on=!!s.val();NET.live=on;
+      if(on){myRef.onDisconnect().remove();pushPresence(true);if(NET.full){NET.full=false;toast('자리가 나서 이웃들과 이어졌어요. 이제 같이 있는 사람이 보여요 🌿');}}
+      updatePeopleCount();renderChatLog();});
+    setTimeout(()=>{if(!NET.live&&!document.hidden&&navigator.onLine!==false){NET.full=true;updatePeopleCount();renderChatLog();
+      toast('지금 마을에 사람이 많아서, 잠시 혼자 산책 모드예요. 모든 활동은 그대로 할 수 있고, 자리가 나면 이웃이 저절로 보여요.');}},15000);
     rdb.ref('presence').on('value',snap=>{const v=snap.val()||{};const now=Date.now();
       const peers=Object.entries(v).filter(([k,p])=>k!==u.uid&&p&&(!p.ts||Math.abs(now-p.ts)<180000)).map(([k,p])=>({peer:k,presence:p,kind:'viewer',sameTab:false,guest:false}));peerChange({peers});},()=>{NET.room=null;updatePeopleCount();});
-    pushPresence(true); updatePeopleCount(); setInterval(()=>pushPresence(true),45000);}catch(e){}
+    /* 다른 탭에 오래 띄워만 둔 창은 자리를 비켜줘요 (동시 접속 자리 아끼기) */
+    let hidT=null,away=false;document.addEventListener('visibilitychange',()=>{clearTimeout(hidT);
+      if(document.hidden)hidT=setTimeout(()=>{away=true;try{rdb.goOffline();}catch(e){}},3*60*1000);
+      else if(away){away=false;try{rdb.goOnline();}catch(e){}}});
+    pushPresence(true); updatePeopleCount(); setInterval(()=>{if(!document.hidden)pushPresence(true);},45000);}catch(e){}
 }
 /* 기록 백업·복원: 구글로 연결한 사람은 다른 기기에서도 기록이 이어져요 */
 let backupT=null;
@@ -1482,8 +1491,20 @@ async function recordVisit(){if(!NET.db)return;
   try{if(NET.uid){const ref=NET.db.collection('visits').doc(NET.uid);const snap=await ref.get();const now=Date.now();
       if(!snap.exists) await ref.set({first:now,last:now,count:1});
       else{const v=snap.data()||{};if(now-(v.last||0)>30*60*1000) await ref.set({first:v.first||now,last:now,count:(v.count||0)+1});}}}catch(e){}
-  loadVisits();setInterval(loadVisits,5*60*1000);}
-async function loadVisits(){if(!NET.db)return;
+  loadVisits();setInterval(()=>{if(!document.hidden)loadVisits();},10*60*1000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-(VIS.at||0)>10*60*1000)loadVisits();});}
+/* 다녀간 사람 세기: 방문 기록을 하나하나 읽지 않고, 서버에 '몇 개인지'만 물어봐요 (읽기 1~3회) */
+async function fsAgg(where,aggs){const u=firebase.auth().currentUser;if(!u)throw 0;const tk=await u.getIdToken();
+  const sq={from:[{collectionId:'visits'}]};if(where)sq.where=where;
+  const r=await fetch(`https://firestore.googleapis.com/v1/projects/${FB_CONFIG.projectId}/databases/(default)/documents:runAggregationQuery`,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tk},body:JSON.stringify({structuredAggregationQuery:{structuredQuery:sq,aggregations:aggs}})});
+  if(!r.ok)throw r.status;const j=await r.json();const f=((Array.isArray(j)?j[0]:j)||{}).result;if(!f||!f.aggregateFields)throw 0;const o={};
+  Object.entries(f.aggregateFields).forEach(([k,v])=>{o[k]=+(v.integerValue!=null?v.integerValue:(v.doubleValue||0));});return o;}
+async function loadVisits(){if(!NET.db)return;VIS.at=Date.now();
+  if(NET.fb){try{const t0=new Date();t0.setHours(0,0,0,0);
+    const a=await fsAgg(null,[{alias:'u',count:{}},{alias:'t',sum:{field:{fieldPath:'count'}}}]);
+    let today=null;try{today=(await fsAgg({fieldFilter:{field:{fieldPath:'last'},op:'GREATER_THAN_OR_EQUAL',value:{integerValue:String(t0.getTime())}}},[{alias:'d',count:{}}])).d;}catch(e){}
+    VIS.unique=a.u;VIS.total=Math.max(a.t||0,a.u);VIS.today=today;updatePeopleCount();return;}catch(e){}
+    if(VIS.unique!=null&&VIS.unique>300)return;}
   try{const snap=await NET.db.collection('visits').get();const t0=new Date();t0.setHours(0,0,0,0);let total=0,today=0;
     snap.docs.forEach(d=>{const v=d.data()||{};total+=Math.max(1,+v.count||1);if((+v.last||0)>=t0.getTime())today++;});
     VIS.unique=snap.docs.length;VIS.total=total;VIS.today=today;updatePeopleCount();}catch(e){}}
