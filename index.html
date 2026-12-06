@@ -241,7 +241,7 @@
    GoatCounter 사이트 코드를 아래 따옴표 안에 넣으면 켜져요. 예: 'goimin-village' */
 const GC_CODE='';
 /* 새 버전 자동 반영: 깃허브 주소에서 예전 버전이 남아 있으면 새로 불러와요 */
-const APP_VER='2026-12-05-1205';
+const APP_VER='2026-12-06-1530';
 (function(){if(!/github\.io$/.test(location.hostname))return;
   const check=()=>fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(tx=>{const m=tx.match(/const APP_VER='([^']+)'/);if(!m||m[1]===APP_VER)return;
     const k='yeoun-reloaded-'+m[1];try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');}catch(e){}
@@ -1182,21 +1182,29 @@ function snapMoment(){
     g.fillStyle='#6b625a';g.font=`${fs2}px "Noto Sans KR",sans-serif`;g.fillText(fit(whoTx,W*0.58),pad,H+strip-pad);
     g.textAlign='right';g.fillText(when,W-pad,H+pad+fs*0.8);g.fillStyle='#9a8f84';g.fillText('고독하고 예민한 사람들이 쉬어가는 마을',W-pad,H+strip-pad);g.textAlign='left';}
   const fl=$('#snapFlash');fl.style.transition='none';fl.style.opacity=.85;requestAnimationFrame(()=>{fl.style.transition='opacity .45s';fl.style.opacity=0;});
-  const fname=`고민빌리지_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}_${String(hh).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.png`;
+  const fname=`gomin-village_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}_${String(hh).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.jpg`;
   $('#snapBody').innerHTML='<p class="soft" style="margin:6px 0">사진을 만드는 중…</p>';$('#snapM').style.display='flex';
   c.toBlob(blob=>{if(!blob){$('#snapM').style.display='none';toast('사진을 만들지 못했어요. 다시 한 번 눌러 주세요.');return;}
-    const url=URL.createObjectURL(blob);const file=new File([blob],fname,{type:'image/png'});
-    const canShare=!!(navigator.canShare&&navigator.canShare({files:[file]}));
-    const mob=matchMedia('(pointer:coarse)').matches;
+    const url=URL.createObjectURL(blob);const file=new File([blob],fname,{type:'image/jpeg'});
+    const ua=navigator.userAgent||'';const isIOS=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);const isAnd=/Android/i.test(ua);
+    let canShare=false;try{canShare=!!(navigator.canShare&&navigator.canShare({files:[file]}));}catch(e){}
+    const mob=isIOS||isAnd||matchMedia('(pointer:coarse)').matches;
+    /* 아이폰: 공유 → '이미지 저장'이 사진첩 저장 / 갤럭시·안드로이드: 바로 다운로드가 갤러리 저장 */
+    const shareFirst=isIOS&&canShare;
+    const saveBtn=`<a class="${shareFirst?'gbtn':'pbtn'}" id="snSave" href="${url}" download="${fname}" type="image/jpeg" style="text-decoration:none;display:inline-block;text-align:center">${isAnd?'갤러리에 사진 저장':'사진 파일로 저장'}</a>`;
+    const shareBtn=canShare?`<button class="${shareFirst?'pbtn':'gbtn'}" id="snShare">${isIOS?'사진첩에 저장 · 공유':'공유하기 (카톡 등)'}</button>`:'';
+    const note=isIOS?(canShare?"'사진첩에 저장 · 공유'를 누른 뒤 '이미지 저장'을 고르면 사진첩에 들어가요. 함께 온 사람에게 바로 보내도 좋아요.":'사진을 길게 누르면 사진첩에 저장할 수 있어요.')
+      :isAnd?"'갤러리에 사진 저장'을 누르면 다운로드 폴더에 저장되고 갤러리에서도 보여요. 함께 온 사람에게 보내려면 '공유하기'를 눌러요."
+      :'사진 파일로 저장하면 다운로드 폴더에 들어가요.';
     $('#snapBody').innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0" class="serif">이 순간을 찍었어요</h2><button class="gbtn" id="snClose">닫기</button></div>
       <img src="${url}" alt="고민 빌리지 사진">
-      <div class="row" style="gap:8px;flex-wrap:wrap">${canShare?`<button class="pbtn" id="snShare">${mob?'사진첩에 저장 · 공유':'공유하기'}</button>`:''}<a class="${canShare?'gbtn':'pbtn'}" id="snSave" href="${url}" download="${fname}" style="text-decoration:none;display:inline-block">사진 파일로 저장</a></div>
-      <p class="note" style="margin-top:10px">${mob?(canShare?"폰에서는 '사진첩에 저장 · 공유'를 누른 뒤 '이미지 저장'을 고르면 사진첩에 들어가요. 함께 온 사람에게 바로 보내도 좋아요.":'사진을 길게 누르면 사진첩에 저장할 수 있어요.'):'사진 파일로 저장하면 다운로드 폴더에 들어가요.'}</p>`;
+      <div class="row" style="gap:8px;flex-wrap:wrap">${shareFirst?shareBtn+saveBtn:saveBtn+shareBtn}</div>
+      <p class="note" style="margin-top:10px">${note}</p>`;
     $('#snapM').style.display='flex';
     $('#snClose').onclick=()=>{$('#snapM').style.display='none';setTimeout(()=>URL.revokeObjectURL(url),1000);};
-    if(canShare)$('#snShare').onclick=()=>navigator.share({files:[file],title:'고민 빌리지'}).catch(()=>{});
+    if(canShare)$('#snShare').onclick=()=>navigator.share({files:[file]}).catch(()=>{});
     try{logDay('사진',`${place}에서 이 순간을 찍었어요${who.length>1?` (${who.slice(1,6).join(', ')}와 함께)`:''}`);}catch(e){}
-  },'image/png');
+  },'image/jpeg',0.92);
 }
 $('#bPhoto').onclick=snapMoment;
 
