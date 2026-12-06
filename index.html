@@ -241,7 +241,7 @@
    GoatCounter 사이트 코드를 아래 따옴표 안에 넣으면 켜져요. 예: 'goimin-village' */
 const GC_CODE='';
 /* 새 버전 자동 반영: 깃허브 주소에서 예전 버전이 남아 있으면 새로 불러와요 */
-const APP_VER='2026-12-06-1530';
+const APP_VER='2026-12-06-1640';
 (function(){if(!/github\.io$/.test(location.hostname))return;
   const check=()=>fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(tx=>{const m=tx.match(/const APP_VER='([^']+)'/);if(!m||m[1]===APP_VER)return;
     const k='yeoun-reloaded-'+m[1];try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');}catch(e){}
@@ -1421,7 +1421,7 @@ function sayNow(text){
 function locName(l){return l==='out'?'마을':(ZMAP[l]?ZMAP[l].name.split(' · ')[0]:'마을');}
 function pushPresence(force){
   if(!NET.room) return; const now=performance.now();
-  const ch=me.userData.char; const st={n:(myNick||'').slice(0,12),lk:compactLook(),loc:myLoc(),x:+player.x.toFixed(2),z:+player.z.toFixed(2),y:+me.position.y.toFixed(2),r:+me.rotation.y.toFixed(2),p:ch?ch.userData.pose:'stand',w:!!me.userData.wet,mv:!!me.userData.moving,s:NET.say,st:NET.sayT};
+  const ch=me.userData.char; const st={n:(myNick||'').slice(0,12),lk:compactLook(),loc:myLoc(),x:+player.x.toFixed(2),z:+player.z.toFixed(2),y:+me.position.y.toFixed(2),r:+me.rotation.y.toFixed(2),p:ch?ch.userData.pose:'stand',w:!!me.userData.wet,mv:!!me.userData.moving,s:NET.say,st:NET.sayT,e:(act&&act.id==='seaEat')?String(act.menu||'').slice(0,24):'',b:(act&&act.id==='seaEat')?(act.bites||0):0};
   const key=JSON.stringify(st);
   if(!force&&(key===NET.last||now-NET.lastT<180)) return;
   NET.last=key; NET.lastT=now; NET.room.presence(st).catch(()=>{});
@@ -1459,6 +1459,7 @@ function netUpdate(dt){
   }
   for(const e of NET.peers.values()){
     const pr=e.pr||{}; const here=pr.loc===loc&&pr.lk;
+    if(!here||!(pr.e&&pr.p==='sit')){ if(e.pic){ if(e.pic.parent) e.pic.parent.remove(e.pic); e.pic=null; e.picKey=''; } }
     if(!here){ if(e.holder.parent) e.holder.parent.remove(e.holder); continue; }
     if(e.holder.parent!==sc){ sc.add(e.holder); e.cur={x:pr.x||0,z:pr.z||0,y:pr.y||0,r:pr.r||0}; }
     const lk=JSON.stringify([pr.lk,pr.w]);
@@ -1466,6 +1467,9 @@ function netUpdate(dt){
       if(e.nameSp) e.holder.remove(e.nameSp); const nm=(pr.n||'이웃').slice(0,12); e.nameSp=makeLabel(nm,0,2.1,0,true); scene.remove(e.nameSp); labels.splice(labels.indexOf(e.nameSp),1); e.nameSp.scale.multiplyScalar(0.85); e.holder.add(e.nameSp); e.name=nm; }
     const nm=(pr.n||'이웃').slice(0,12); if(nm!==e.name&&e.nameSp){ e.holder.remove(e.nameSp); e.nameSp=makeLabel(nm,0,2.1,0,true); scene.remove(e.nameSp); labels.splice(labels.indexOf(e.nameSp),1); e.nameSp.scale.multiplyScalar(0.85); e.holder.add(e.nameSp); e.name=nm; }
     const pose=['stand','sit','chair','lie','hold'].includes(pr.p)?pr.p:'stand'; if(pose!==e.pose){e.pose=pose; setPose(e.char,pose);}
+    if(pr.e&&pr.p==='sit'&&loc==='out'){ if(e.picKey!==pr.e){ if(e.pic&&e.pic.parent) e.pic.parent.remove(e.pic); e.pic=makePicnicSet(pr.e,false); e.picKey=pr.e; e.picB=0; scene.add(e.pic);}
+      e.pic.position.set(e.cur.x,H(e.cur.x,e.cur.z),e.cur.z); e.pic.rotation.y=e.cur.r;
+      const bb=Math.min(6,+pr.b||0); if(bb!==e.picB){ e.picB=bb; const ch=e.pic.userData.dish.children; ch.forEach((c,i)=>{ if(i>1) c.visible=((i*7)%6)>=bb; }); } }
     const k=1-Math.exp(-dt*8); e.cur.x=lerp(e.cur.x,e.tx!=null?e.tx:(+pr.x||0),k); e.cur.z=lerp(e.cur.z,e.tz!=null?e.tz:(+pr.z||0),k); e.cur.y=lerp(e.cur.y,+pr.y||0,k);
     let dr=(+pr.r||0)-e.cur.r; while(dr>Math.PI)dr-=Math.PI*2; while(dr<-Math.PI)dr+=Math.PI*2; e.cur.r+=dr*k;
     e.holder.position.set(e.cur.x,e.cur.y,e.cur.z); e.holder.rotation.y=e.cur.r;
@@ -4212,20 +4216,40 @@ function eatAnim(a){const p=me.userData.char.userData.parts;const k=t-a.biteT;
   else {p.armR.rotation.set(-0.7,0,0.15);p.head.rotation.x=0.25;}
   p.armL.rotation.set(-0.7,0,-0.2);}
 let outdoorSeat=null; let picnic=null;
+/* 바다·숲 소풍 자리: 나란히 앉는 다섯 자리, 각자 돗자리와 음식이 보여요 */
+const PICNIC_SPOTS={sea:{x:31.5,z:-4},forest:{x:-52.5,z:-9.5}};
+const PICNIC_DZ=[0,-1.05,1.05,-2.1,-3.15];
+function picnicSeat(spot,i){const s=PICNIC_SPOTS[spot];const sx=s.x-0.35,sz=s.z+PICNIC_DZ[i];let y=H(sx,sz);[[0.35,0],[0.85,0],[0.35,0.4],[0.35,-0.4],[0.5,0.45]].forEach(([dx,dz])=>{y=Math.max(y,H(sx+dx,sz+dz));});return {x:sx,z:sz,y};}
+function picnicPeersAt(spot){const s=PICNIC_SPOTS[spot];const out=[];for(const e of NET.peers.values()){const pr=e.pr||{};if(pr.loc==='out'&&pr.e&&Math.abs((+pr.x||0)-(s.x-0.35))<1&&Math.abs((+pr.z||0)-s.z)<2.8)out.push(e);}return out;}
+function makePicnicSet(menu,withBasket){const g=new THREE.Group();
+  g.add(M3(new THREE.BoxGeometry(0.98,0.02,1.5),sm2('#efe3cf'),0,0.01,0.35));
+  for(let i=0;i<4;i++)g.add(M3(new THREE.BoxGeometry(0.1,0.022,1.5),sm2('#c08566'),-0.36+i*0.24,0.012,0.35));
+  if(withBasket)g.add(M3(new THREE.BoxGeometry(0.28,0.25,0.4),sm2('#b58b63'),-0.33,0.13,-0.15));
+  const dish=makeDish(menu);dish.position.set(0.22,0.025,0.52);g.add(dish);g.userData.dish=dish;return g;}
 function eatAtSea(menu,place){
   endAct(true); if(interior) exitRoom();
   hideCue(); mode='walk';
-  const fo=place==='forest';const x=fo?-52.5:31.5,z=fo?-9.5:-4;let y=H(x,z);[[0.15,0.45],[0.38,0.45],[-0.08,0.45],[0.15,0.68],[0.15,0.22],[-0.35,0]].forEach(([dx,dz])=>{y=Math.max(y,H(x+dx,z+dz));});
-  if(!picnic){picnic=new THREE.Group();scene.add(picnic);
-    picnic.add(M3(new THREE.BoxGeometry(1.8,0.02,1.4),sm2('#efe3cf'),0,0.01,0));for(let i=0;i<4;i++)picnic.add(M3(new THREE.BoxGeometry(1.8,0.022,0.12),sm2('#c08566'),0,0.012,-0.5+i*0.33));
-    const bk=M3(new THREE.BoxGeometry(0.4,0.25,0.28),sm2('#b58b63'),-0.6,0.13,0.45);picnic.add(bk);}
-  picnic.position.set(x,y,z); picnic.visible=true;
-  startAct({id:'seaEat',outdoor:true,
-    start(){outdoorSeat={x:x-0.35,z,rot:Math.PI/2};player.x=x-0.35;player.z=z;setPose(me.userData.char,'sit');const cp=fo?[[x+0.9,y+1.25,z+2.1],[x+0.15,y+0.3,z+0.25]]:[[x-1.3,y+1.35,z+1.9],[x+0.5,y+0.25,z+0.2]];outCam(...cp);setTimeout(()=>{if(act&&act.id==='seaEat')outCam(...cp);},0);
-      this.dish=makeDish(menu);this.dish.position.set(x+0.15,y+0.025,z+0.45);tmpAdd(this.dish);
+  const spot=place==='forest'?'forest':'sea';const fo=spot==='forest';const S=PICNIC_SPOTS[spot];
+  /* 비어 있는 자리 고르기 (친구가 이미 앉은 자리는 피해요) */
+  const others=picnicPeersAt(spot);let si=0;
+  for(let i=0;i<PICNIC_DZ.length;i++){const c=picnicSeat(spot,i);if(!others.some(e=>Math.hypot((+e.pr.x||0)-c.x,(+e.pr.z||0)-c.z)<0.5)){si=i;break;}}
+  const seat=picnicSeat(spot,si);const x=seat.x+0.35,z=seat.z,y=seat.y;
+  if(picnic)picnic.visible=false;
+  startAct({id:'seaEat',outdoor:true,menu,spot,
+    start(){outdoorSeat={x:seat.x,z:seat.z,rot:Math.PI/2};player.x=seat.x;player.z=seat.z;setPose(me.userData.char,'sit');
+      this.closeCam=fo?[[x+0.9,y+1.25,z+2.1],[x+0.15,y+0.3,z+0.25]]:[[seat.x-0.6,y+1.9,seat.z-1.3],[seat.x+0.6,y+0.2,seat.z-0.15]];
+      this.wide=false;this.setCam(true);setTimeout(()=>{if(act&&act.id==='seaEat')this.setCam(true);},0);
+      const set=makePicnicSet(menu,true);set.position.set(seat.x,y,seat.z);set.rotation.y=Math.PI/2;tmpAdd(set);this.dish=set.userData.dish;
       const spoon=new THREE.Group();spoon.add(M3(new THREE.CylinderGeometry(0.006,0.006,0.14,6),sm2('#d9dde0',{metalness:0.6}),0,0,0.04));spoon.children[0].rotation.x=Math.PI/2;spoon.add(M3(new THREE.SphereGeometry(0.02,8,6),sm2('#d9dde0',{metalness:0.6}),0,0,0.12));holdProp(spoon);
       startEating(this,this.dish,fo?'숲':'바다',MENUS[menu]?MENUS[menu].name:'홍시');},
-    update(){eatAnim(this);},
+    /* 함께 먹는 사람이 있으면 다 같이 보이게 넓게, 혼자면 가까이 */
+    setCam(force){const wide=picnicPeersAt(spot).length>0;if(!force&&wide===this.wide)return;this.wide=wide;
+      if(wide){const mob=innerWidth<innerHeight;const sy=picnicSeat(spot,0).y;
+        if(fo)outCam(mob?[S.x+7.2,sy+3.4,S.z-7.0]:[S.x+5.2,sy+2.4,S.z-5.0],[S.x-0.3,sy+0.4,S.z-1.8]);
+        else outCam(mob?[S.x-7.4,sy+4.2,S.z-7.8]:[S.x-5.8,sy+3.0,S.z-6.6],[S.x+0.3,sy+0.2,S.z-2.2]);
+        if(!force)toast('함께 먹는 사람이 있어서, 다 같이 보이게 넓게 비춰요');}
+      else outCam(...this.closeCam);},
+    update(){eatAnim(this);this.camT=(this.camT||0)+1;if(this.camT%30===0)this.setCam(false);},
     end(){outdoorSeat=null;setPose(me.userData.char,'stand');if(picnic)picnic.visible=false;}
   });
 }
